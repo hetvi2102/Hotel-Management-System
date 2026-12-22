@@ -1,69 +1,380 @@
 
 const express = require('express');
 const cors = require('cors');
+const fs = require('fs');
+const mongoose = require('mongoose');
+const path = require('path');
+
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const app = express();
+app.set('trust proxy', 1);
 
-app.use(cors());
-app.use(express.json());
+const apiRouter = express.Router();
+const frontendDistPath = path.join(__dirname, '../frontend/dist');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
 
-// Temporary order storage
-let orders = [];
+// CORS configuration:
+// - Always allows requests with no Origin header (mobile apps, curl, health checks)
+// - Always allows same-origin requests
+// - If ALLOWED_ORIGINS is set (comma-separated URLs), restricts cross-origin access to that list
+// - Otherwise allows cross-origin requests (safe because credentials/cookies are not used)
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
-// Receive customer order
-app.post('/orders', (req, res) => {
-  const { tableNumber, items, totalAmount } = req.body;
+const corsOptionsDelegate = (req, callback) => {
+  const origin = req.header('Origin');
 
-  const newOrder = {
-    id: Date.now(),
-    tableNumber,
-    items,
-    totalAmount,
-    status: 'New Order'
-  };
+  if (!origin) {
+    return callback(null, { origin: true });
+  }
 
-  orders.push(newOrder);
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const host = req.get('host');
+  const sameOriginHttp = host ? `http://${host}` : '';
+  const sameOriginHttps = host ? `https://${host}` : '';
+  const requestOrigin = host ? `${req.protocol}://${host}` : '';
 
-  res.json({
-    message: 'Order received successfully!',
-    order: newOrder
+  const isAllowed =
+    allowedOrigins.length === 0 ||
+    allowedOrigins.includes(normalizedOrigin) ||
+    normalizedOrigin === requestOrigin ||
+    normalizedOrigin === sameOriginHttp ||
+    normalizedOrigin === sameOriginHttps;
+
+  callback(null, {
+    origin: isAllowed,
+    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  });
+};
+
+app.use(cors(corsOptionsDelegate));
+app.use(express.json({ limit: '1mb' }));
+
+// Prevent mobile browsers and proxies from caching API responses
+apiRouter.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.set('Pragma', 'no-cache');
+  res.set('Expires', '0');
+  next();
+});
+
+// Order Schema
+const orderSchema = new mongoose.Schema({
+  tableNumber: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  items: {
+    type: Array,
+    required: true
+  },
+  totalAmount: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  status: {
+    type: String,
+    enum: ['New Order', 'Preparing', 'Ready'],
+    default: 'New Order'
+  }
+}, { timestamps: true });
+
+// Bill Schema
+const billSchema = new mongoose.Schema({
+  orderId: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  tableNumber: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  totalAmount: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  status: {
+    type: String,
+    enum: ['Pending', 'Bill Generated', 'Paid'],
+    default: 'Pending'
+  }
+}, { timestamps: true });
+
+const Order = mongoose.model('Order', orderSchema);
+const BillRequest = mongoose.model('BillRequest', billSchema);
+
+// Health Check Endpoint
+apiRouter.get('/health', (req, res) => {
+  const isConnected = mongoose.connection.readyState === 1;
+  res.status(isConnected ? 200 : 503).json({
+    status: isConnected ? 'ok' : 'error',
+    database: isConnected ? 'connected' : 'disconnected',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Show all orders
-app.get('/orders', (req, res) => {
-  res.json(orders);
+// Place Order
+apiRouter.post('/orders', async (req, res) => {
+  try {
+    const rawTable = req.body?.tableNumber;
+    const tableNumber = typeof rawTable === 'number'
+      ? String(rawTable)
+      : typeof rawTable === 'string'
+        ? rawTable.trim()
+        : '';
+
+    if (!tableNumber) {
+      return res.status(400).json({ message: 'Table number is required' });
+    }
+
+    const rawItems = req.body?.items;
+    if (!Array.isArray(rawItems) || rawItems.length === 0) {
+      return res.status(400).json({ message: 'Order must contain at least one item' });
+    }
+
+    const sanitizedItems = [];
+    let computedTotal = 0;
+
+    for (const item of rawItems) {
+      const name = typeof item?.name === 'string' ? item.name.trim() : '';
+      const price = Number(item?.price);
+      const quantity = Number(item?.quantity);
+
+      if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) {
+        return res.status(400).json({ message: 'Invalid order item details' });
+      }
+
+      const cleanItem = { name, price, quantity };
+      if (typeof item.description === 'string' && item.description.trim()) {
+        cleanItem.description = item.description.trim();
+      }
+
+      sanitizedItems.push(cleanItem);
+      computedTotal += price * quantity;
+    }
+
+    const order = await Order.create({
+      tableNumber,
+      items: sanitizedItems,
+      totalAmount: Math.round(computedTotal * 100) / 100,
+      status: 'New Order'
+    });
+
+    res.status(201).json(order);
+  } catch (error) {
+    console.error('Create Order Error:', error.message);
+    res.status(500).json({ message: 'Failed to place order' });
+  }
 });
 
-// Update order status
-app.put('/orders/:id', (req, res) => {
-  const orderId = Number(req.params.id);
-  const { status } = req.body;
-
-  const order = orders.find(item => item.id === orderId);
-
-  if (!order) {
-    return res.status(404).json({
-      message: 'Order not found'
-    });
+// Get All Orders (for Admin & Kitchen dashboards)
+apiRouter.get('/orders', async (req, res) => {
+  try {
+    const orders = await Order.find().sort({ createdAt: -1 });
+    res.json(orders);
+  } catch (error) {
+    console.error('Fetch Orders Error:', error.message);
+    res.status(500).json({ message: 'Failed to load orders' });
   }
+});
 
-  const allowedStatuses = ['New Order', 'Preparing', 'Ready'];
+// Get Single Order by ID (for Customer order status tracking)
+apiRouter.get('/orders/:id', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
 
-  if (!allowedStatuses.includes(status)) {
-    return res.status(400).json({
-      message: 'Invalid order status'
-    });
+    const order = await Order.findById(req.params.id);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    res.json(order);
+  } catch (error) {
+    console.error('Fetch Single Order Error:', error.message);
+    res.status(500).json({ message: 'Failed to load order' });
   }
+});
 
-  order.status = status;
+// Update Order Status
+apiRouter.put('/orders/:id', async (req, res) => {
+  try {
+    const { status } = req.body || {};
 
-  res.json({
-    message: 'Order status updated successfully!',
-    order
+    const allowedStatuses = ['New Order', 'Preparing', 'Ready'];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Invalid order status' });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid order ID' });
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { status },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    res.json(order);
+  } catch (error) {
+    console.error('Update Order Error:', error.message);
+    res.status(500).json({ message: 'Failed to update order status' });
+  }
+});
+
+// Customer Requests Bill
+apiRouter.post('/bill-requests', async (req, res) => {
+  try {
+    const rawOrderId = req.body?.orderId;
+    const orderId = typeof rawOrderId === 'string' ? rawOrderId.trim() : '';
+
+    if (!orderId || !mongoose.isValidObjectId(orderId)) {
+      return res.status(400).json({ message: 'Valid order ID is required' });
+    }
+
+    const existingBill = await BillRequest.findOne({ orderId });
+    if (existingBill) {
+      return res.status(200).json(existingBill);
+    }
+
+    const order = await Order.findById(orderId);
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    const bill = await BillRequest.create({
+      orderId: String(order._id),
+      tableNumber: order.tableNumber,
+      totalAmount: order.totalAmount,
+      status: 'Pending'
+    });
+
+    res.status(201).json(bill);
+  } catch (error) {
+    console.error('Create Bill Request Error:', error.message);
+    res.status(500).json({ message: 'Failed to create bill request' });
+  }
+});
+
+// Get Bill Requests
+apiRouter.get('/bill-requests', async (req, res) => {
+  try {
+    const bills = await BillRequest.find().sort({ createdAt: -1 });
+    res.json(bills);
+  } catch (error) {
+    console.error('Fetch Bill Requests Error:', error.message);
+    res.status(500).json({ message: 'Failed to load bill requests' });
+  }
+});
+
+// Update Bill Status
+apiRouter.put('/bill-requests/:id', async (req, res) => {
+  try {
+    const { status } = req.body || {};
+
+    const allowedStatuses = ['Pending', 'Bill Generated', 'Paid'];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Invalid bill status' });
+    }
+
+    const lookupId = req.params.id;
+    const filter = mongoose.isValidObjectId(lookupId)
+      ? { $or: [{ orderId: lookupId }, { _id: lookupId }] }
+      : { orderId: lookupId };
+
+    const bill = await BillRequest.findOneAndUpdate(
+      filter,
+      { status },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!bill) {
+      return res.status(404).json({ message: 'Bill request not found' });
+    }
+
+    res.json(bill);
+  } catch (error) {
+    console.error('Update Bill Request Error:', error.message);
+    res.status(500).json({ message: 'Failed to update bill status' });
+  }
+});
+
+app.use('/api', apiRouter);
+app.use('/api', (req, res) => {
+  res.status(404).json({ message: 'API route not found' });
+});
+
+if (fs.existsSync(frontendIndexPath)) {
+  app.use(express.static(frontendDistPath));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || !req.accepts('html')) {
+      return next();
+    }
+
+    res.sendFile(frontendIndexPath, (error) => {
+      if (error) next(error);
+    });
   });
-});
+} else {
+  app.get('/', (req, res) => {
+    res.json({
+      status: 'ok',
+      message: 'Hotel Management System API is running. Run frontend build to serve the web UI.'
+    });
+  });
+}
 
-app.listen(5000, () => {
-  console.log('Server running on port 5000');
-});
+// Connect MongoDB and start server
+const PORT = Number(process.env.PORT) || 5000;
+const MONGO_URI = process.env.MONGO_URI;
+
+if (!MONGO_URI) {
+  console.error('MONGO_URI environment variable is missing. Set it in backend/.env or your hosting dashboard.');
+  process.exit(1);
+}
+
+mongoose.connect(MONGO_URI, {
+  serverSelectionTimeoutMS: 10000
+})
+  .then(() => {
+    console.log('MongoDB Connected Successfully');
+
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+      if (fs.existsSync(frontendIndexPath)) {
+        console.log(`Serving frontend build from ${frontendDistPath}`);
+      }
+    });
+
+    const shutdown = () => {
+      console.log('Shutting down server...');
+      server.close(() => {
+        mongoose.connection.close(false).finally(() => process.exit(0));
+      });
+    };
+
+    process.on('SIGTERM', shutdown);
+    process.on('SIGINT', shutdown);
+  })
+  .catch((error) => {
+    console.error('MongoDB Connection Failed:', error.message);
+    console.error('Check MONGO_URI and make sure MongoDB Atlas Network Access allows your server IP (0.0.0.0/0 for cloud hosts).');
+    process.exit(1);
+  });
