@@ -1,3 +1,4 @@
+
 import AdminLogin from './AdminLogin';
 import Kitchen from './Kitchen';
 import Admin from './Admin';
@@ -21,7 +22,6 @@ function App() {
   const [orderMessage, setOrderMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Bill Request States
   const [billRequested, setBillRequested] = useState(false);
   const [billMessage, setBillMessage] = useState('');
   const [billLoading, setBillLoading] = useState(false);
@@ -32,7 +32,6 @@ function App() {
   const qrBaseUrl = publicBaseUrl || window.location.origin;
   const statusCheckInFlight = useRef(false);
 
-  // Check Customer Order Status
   const checkOrderStatus = useCallback(async () => {
     if (!orderId || statusCheckInFlight.current) return;
 
@@ -59,7 +58,6 @@ function App() {
     }
   }, [orderId]);
 
-  // Automatically Check Status Every 3 Seconds and on Tab Focus / Reconnect
   useEffect(() => {
     if (!orderId) return;
 
@@ -84,26 +82,26 @@ function App() {
 
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
 
-  // Kitchen Page
   if (pathname === '/kitchen') {
     return <Kitchen />;
   }
-  // Admin Login Page
+
   if (pathname === '/admin') {
-  if (!isAdminLoggedIn) {
+    if (!isAdminLoggedIn) {
+      return (
+        <AdminLogin
+          onLogin={() => setIsAdminLoggedIn(true)}
+        />
+      );
+    }
+
     return (
-      <AdminLogin
-        onLogin={() => setIsAdminLoggedIn(true)}
+      <Admin
+        onLogout={() => setIsAdminLoggedIn(false)}
       />
     );
   }
 
-return (
-  <Admin
-    onLogout={() => setIsAdminLoggedIn(false)}
-  />
-);
-}
   function addToCart(item) {
     setOrderPlaced(false);
     setOrderMessage('');
@@ -152,63 +150,60 @@ return (
     0
   );
 
+  async function confirmOrder() {
+    if (cart.length === 0 || loading) return;
 
-// Confirm Order
-async function confirmOrder() {
-  if (cart.length === 0 || loading) return;
+    setLoading(true);
+    setOrderMessage('');
+    setBillRequested(false);
+    setBillMessage('');
 
-  setLoading(true);
-  setOrderMessage('');
-  setBillRequested(false);
-  setBillMessage('');
+    try {
+      const response = await fetch(
+        apiUrl('/api/orders'),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            tableNumber,
+            items: cart,
+            totalAmount
+          })
+        }
+      );
 
-  try {
-    const response = await fetch(
-      apiUrl('/api/orders'),
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          tableNumber,
-          items: cart,
-          totalAmount
-        })
+      const data = await parseJsonSafely(response);
+
+      if (!response.ok || !data || !data._id) {
+        throw new Error(data?.message || 'Order could not be placed');
       }
-    );
 
-    const data = await parseJsonSafely(response);
+      setOrderPlaced(true);
+      setOrderId(data._id);
+      setPlacedOrderTotal(data.totalAmount);
+      setOrderStatus(data.status || 'New Order');
 
-    if (!response.ok || !data || !data._id) {
-      throw new Error(data?.message || 'Order could not be placed');
+      setOrderMessage(
+        `Order Successfully Placed! Order ID: ${data._id}`
+      );
+
+      setCart([]);
+
+    } catch (error) {
+      console.error('Order Error:', error);
+
+      setOrderPlaced(false);
+      setOrderMessage(
+        `Order failed! ${error.message || 'Please check your internet connection and try again.'}`
+      );
+
+    } finally {
+      setLoading(false);
     }
-
-    setOrderPlaced(true);
-    setOrderId(data._id);
-    setPlacedOrderTotal(data.totalAmount);
-    setOrderStatus(data.status || 'New Order');
-
-    setOrderMessage(
-      `Order Successfully Placed! Order ID: ${data._id}`
-    );
-
-    setCart([]);
-
-  } catch (error) {
-    console.error('Order Error:', error);
-
-    setOrderPlaced(false);
-    setOrderMessage(
-      `Order failed! ${error.message || 'Please check your internet connection and try again.'}`
-    );
-
-  } finally {
-    setLoading(false);
   }
-}
 
-  // Customer Request Bill
   async function requestBill() {
     if (!orderId || billLoading || billRequested) return;
 
@@ -256,7 +251,6 @@ async function confirmOrder() {
         Table Number: {tableNumber}
       </p>
 
-      {/* QR Codes */}
       <div className="qr-section">
         <h2>Table QR Codes</h2>
 
@@ -276,18 +270,8 @@ async function confirmOrder() {
             );
           })}
         </div>
-
-        {!publicBaseUrl && (
-          <p className="qr-warning">
-            Preview mode: these QR codes currently point to{' '}
-            <code>{qrBaseUrl}</code> (local only). Open this site from your
-            deployed HTTPS URL or set <code>VITE_PUBLIC_URL</code> so scanning
-            works on mobile data.
-          </p>
-        )}
       </div>
 
-      {/* Menu */}
       {menuData.map((category) => (
         <div className="category" key={category.category}>
           <h2>{category.category}</h2>
@@ -310,7 +294,6 @@ async function confirmOrder() {
         </div>
       ))}
 
-      {/* Cart */}
       <div className="cart-section">
         <h2>My Cart</h2>
 
@@ -356,7 +339,6 @@ async function confirmOrder() {
           </h3>
         )}
 
-        {/* Customer Order Status */}
         {orderId && (
           <div className="order-status">
             <h2>My Order Status</h2>
@@ -369,7 +351,6 @@ async function confirmOrder() {
               <h2>Your Order is Ready! Please collect it.</h2>
             )}
 
-            {/* Request Bill Button */}
             <div className="bill-section">
               <h2>Need Your Bill?</h2>
 
