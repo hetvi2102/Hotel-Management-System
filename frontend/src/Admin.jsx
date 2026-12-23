@@ -15,6 +15,9 @@ function Admin({ onLogout }) {
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
   const [selectedDate, setSelectedDate] = useState(getLocalDateString());
+  const [selectedMonth, setSelectedMonth] = useState(
+  getLocalDateString().slice(0, 7)
+);
   const refreshInFlight = useRef(false);
 
   async function fetchOrders() {
@@ -148,6 +151,53 @@ function Admin({ onLogout }) {
   );
 
   const bestSellingItem = itemSalesList[0];
+    // Selected Month Sales Report
+  const selectedMonthOrders = orders.filter((order) => {
+    if (!order.createdAt) return false;
+
+    const orderDate = new Date(order.createdAt);
+
+    if (Number.isNaN(orderDate.getTime())) return false;
+
+    const orderMonth = `${orderDate.getFullYear()}-${String(
+      orderDate.getMonth() + 1
+    ).padStart(2, '0')}`;
+
+    return orderMonth === selectedMonth;
+  });
+
+  const selectedMonthRevenue = selectedMonthOrders.reduce(
+    (total, order) => total + Number(order.totalAmount || 0),
+    0
+  );
+
+  const monthlyItemSales = {};
+
+  selectedMonthOrders.forEach((order) => {
+    (order.items || []).forEach((item) => {
+      const name = item.name || 'Unknown Item';
+      const quantity = Number(item.quantity || 0);
+      const price = Number(item.price || 0);
+
+      if (!monthlyItemSales[name]) {
+        monthlyItemSales[name] = { name, quantity: 0, revenue: 0 };
+      }
+
+      monthlyItemSales[name].quantity += quantity;
+      monthlyItemSales[name].revenue += price * quantity;
+    });
+  });
+
+  const monthlyItemSalesList = Object.values(monthlyItemSales).sort(
+    (a, b) => b.quantity - a.quantity
+  );
+
+  const monthlyTotalItems = monthlyItemSalesList.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const monthlyBestSellingItem = monthlyItemSalesList[0];
 
   // Table Wise Orders
   const tableOrders = {};
@@ -330,6 +380,92 @@ function Admin({ onLogout }) {
 
             <tbody>
               {itemSalesList.map((item) => (
+                <tr key={item.name}>
+                  <td>{item.name}</td>
+                  <td>{item.quantity}</td>
+                  <td>₹{item.revenue}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+            {/* Monthly Sales Report */}
+      <h2 style={{ marginTop: '35px' }}>Monthly Sales Report</h2>
+
+      <div style={{ ...cardStyle, maxWidth: '350px' }}>
+        <label
+          htmlFor="sales-month"
+          style={{ display: 'block', marginBottom: '10px', fontWeight: 'bold' }}
+        >
+          Select Month:
+        </label>
+
+        <input
+          id="sales-month"
+          type="month"
+          value={selectedMonth}
+          max={getLocalDateString().slice(0, 7)}
+          onChange={(e) => setSelectedMonth(e.target.value)}
+          style={{
+            padding: '10px',
+            fontSize: '16px',
+            border: '1px solid #ccc',
+            borderRadius: '6px',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}
+        />
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '20px',
+          marginTop: '20px'
+        }}
+      >
+        <div style={cardStyle}>
+          <h3>Monthly Orders</h3>
+          <h1>{selectedMonthOrders.length}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Monthly Items Sold</h3>
+          <h1>{monthlyTotalItems}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Monthly Order Amount</h3>
+          <h1>₹{selectedMonthRevenue}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Monthly Best Selling Item</h3>
+          <h2>{monthlyBestSellingItem ? monthlyBestSellingItem.name : 'No Sales Yet'}</h2>
+          {monthlyBestSellingItem && (
+            <p>Sold: {monthlyBestSellingItem.quantity}</p>
+          )}
+        </div>
+      </div>
+
+      <h3>Monthly Item Wise Sales</h3>
+
+      {monthlyItemSalesList.length === 0 ? (
+        <p>No sales recorded for this month.</p>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Quantity Sold</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthlyItemSalesList.map((item) => (
                 <tr key={item.name}>
                   <td>{item.name}</td>
                   <td>{item.quantity}</td>
