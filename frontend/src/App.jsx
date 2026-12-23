@@ -25,17 +25,27 @@ function App() {
   const [billRequested, setBillRequested] = useState(false);
   const [billMessage, setBillMessage] = useState('');
   const [billLoading, setBillLoading] = useState(false);
+  const [billStatus, setBillStatus] = useState('');
+  const [billOrder, setBillOrder] = useState(null);
 
   const rawTable = new URLSearchParams(window.location.search).get('table');
-  const tableNumber = rawTable && rawTable.trim() ? rawTable.trim() : 'Not Assigned';
+  const tableNumber =
+    rawTable && rawTable.trim() ? rawTable.trim() : 'Not Assigned';
+
   const publicBaseUrl = getPublicBaseUrl();
   const qrBaseUrl = publicBaseUrl || window.location.origin;
+
+  const pathname =
+    window.location.pathname.replace(/\/+$/, '') || '/';
+
   const statusCheckInFlight = useRef(false);
 
+  // Check Order Status
   const checkOrderStatus = useCallback(async () => {
     if (!orderId || statusCheckInFlight.current) return;
 
     statusCheckInFlight.current = true;
+
     try {
       const response = await fetch(
         apiUrl(`/api/orders/${encodeURIComponent(orderId)}`),
@@ -64,6 +74,7 @@ function App() {
     checkOrderStatus();
 
     const interval = setInterval(checkOrderStatus, 3000);
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         checkOrderStatus();
@@ -80,12 +91,71 @@ function App() {
     };
   }, [orderId, checkOrderStatus]);
 
-  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  // Check Bill Status
+  useEffect(() => {
+    if (!orderId || !billRequested) return;
 
+    let active = true;
+
+    const checkBillStatus = async () => {
+      try {
+        const response = await fetch(
+          apiUrl('/api/bill-requests'),
+          { cache: 'no-store' }
+        );
+
+        if (!response.ok) return;
+
+        const requests = await parseJsonSafely(response);
+
+        if (!Array.isArray(requests)) return;
+
+        const myBill = requests.find(
+          (bill) => String(bill.orderId) === String(orderId)
+        );
+
+        if (!myBill || !active) return;
+
+        setBillStatus(myBill.status);
+
+        if (
+          myBill.status === 'Bill Generated' ||
+          myBill.status === 'Paid'
+        ) {
+          const orderResponse = await fetch(
+            apiUrl(`/api/orders/${encodeURIComponent(orderId)}`),
+            { cache: 'no-store' }
+          );
+
+          if (!orderResponse.ok) return;
+
+          const orderData = await parseJsonSafely(orderResponse);
+
+          if (active) {
+            setBillOrder(orderData);
+          }
+        }
+      } catch (error) {
+        console.log('Error checking bill:', error);
+      }
+    };
+
+    checkBillStatus();
+
+    const interval = setInterval(checkBillStatus, 3000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [orderId, billRequested]);
+
+  // Kitchen Page
   if (pathname === '/kitchen') {
     return <Kitchen />;
   }
 
+  // Admin Page
   if (pathname === '/admin') {
     if (!isAdminLoggedIn) {
       return (
@@ -102,6 +172,7 @@ function App() {
     );
   }
 
+  // Add Item to Cart
   function addToCart(item) {
     setOrderPlaced(false);
     setOrderMessage('');
@@ -123,6 +194,7 @@ function App() {
     }
   }
 
+  // Increase Quantity
   function increaseQuantity(name) {
     setCart(
       cart.map((item) =>
@@ -133,6 +205,7 @@ function App() {
     );
   }
 
+  // Decrease Quantity
   function decreaseQuantity(name) {
     setCart(
       cart
@@ -150,6 +223,7 @@ function App() {
     0
   );
 
+  // Confirm Order
   async function confirmOrder() {
     if (cart.length === 0 || loading) return;
 
@@ -157,6 +231,8 @@ function App() {
     setOrderMessage('');
     setBillRequested(false);
     setBillMessage('');
+    setBillStatus('');
+    setBillOrder(null);
 
     try {
       const response = await fetch(
@@ -177,7 +253,9 @@ function App() {
       const data = await parseJsonSafely(response);
 
       if (!response.ok || !data || !data._id) {
-        throw new Error(data?.message || 'Order could not be placed');
+        throw new Error(
+          data?.message || 'Order could not be placed'
+        );
       }
 
       setOrderPlaced(true);
@@ -198,12 +276,12 @@ function App() {
       setOrderMessage(
         `Order failed! ${error.message || 'Please check your internet connection and try again.'}`
       );
-
     } finally {
       setLoading(false);
     }
   }
 
+  // Request Bill
   async function requestBill() {
     if (!orderId || billLoading || billRequested) return;
 
@@ -229,14 +307,18 @@ function App() {
       const data = await parseJsonSafely(response);
 
       if (!response.ok) {
-        throw new Error(data?.message || 'Bill request failed');
+        throw new Error(
+          data?.message || 'Bill request failed'
+        );
       }
 
       setBillRequested(true);
       setBillMessage('Bill Request Sent Successfully!');
 
     } catch (error) {
-      setBillMessage(error.message || 'Could not request bill. Please try again.');
+      setBillMessage(
+        error.message || 'Could not request bill. Please try again.'
+      );
     } finally {
       setBillLoading(false);
     }
@@ -257,6 +339,7 @@ function App() {
         <div className="qr-list">
           {[1, 2, 3].map((number) => {
             const qrUrl = `${qrBaseUrl}/?table=${number}`;
+
             return (
               <div className="qr-card" key={number}>
                 <h3>Table {number}</h3>
@@ -272,6 +355,7 @@ function App() {
         </div>
       </div>
 
+      {/* Menu */}
       {menuData.map((category) => (
         <div className="category" key={category.category}>
           <h2>{category.category}</h2>
@@ -281,7 +365,9 @@ function App() {
               <div className="menu-card" key={item.name}>
                 <h3>{item.name}</h3>
 
-                {item.description && <p>{item.description}</p>}
+                {item.description && (
+                  <p>{item.description}</p>
+                )}
 
                 <h4>₹{item.price}</h4>
 
@@ -294,6 +380,7 @@ function App() {
         </div>
       ))}
 
+      {/* Cart */}
       <div className="cart-section">
         <h2>My Cart</h2>
 
@@ -303,25 +390,35 @@ function App() {
           <>
             {cart.map((item) => (
               <div className="cart-item" key={item.name}>
-                <span>{item.name} - ₹{item.price}</span>
+                <span>
+                  {item.name} - ₹{item.price}
+                </span>
 
                 <div className="quantity">
-                  <button onClick={() => decreaseQuantity(item.name)}>
+                  <button
+                    onClick={() => decreaseQuantity(item.name)}
+                  >
                     -
                   </button>
 
                   <span>{item.quantity}</span>
 
-                  <button onClick={() => increaseQuantity(item.name)}>
+                  <button
+                    onClick={() => increaseQuantity(item.name)}
+                  >
                     +
                   </button>
                 </div>
 
-                <strong>₹{item.price * item.quantity}</strong>
+                <strong>
+                  ₹{item.price * item.quantity}
+                </strong>
               </div>
             ))}
 
-            <h3 className="total">Total: ₹{totalAmount}</h3>
+            <h3 className="total">
+              Total: ₹{totalAmount}
+            </h3>
 
             <button
               className="confirm-button"
@@ -339,18 +436,24 @@ function App() {
           </h3>
         )}
 
+        {/* Order Status */}
         {orderId && (
           <div className="order-status">
             <h2>My Order Status</h2>
 
             <p>Order ID: {orderId}</p>
 
-            <h3>Status: {orderStatus || 'Checking...'}</h3>
+            <h3>
+              Status: {orderStatus || 'Checking...'}
+            </h3>
 
             {orderStatus === 'Ready' && (
-              <h2>Your Order is Ready! Please collect it.</h2>
+              <h2>
+                Your Order is Ready! Please collect it.
+              </h2>
             )}
 
+            {/* Bill Section */}
             <div className="bill-section">
               <h2>Need Your Bill?</h2>
 
@@ -368,6 +471,34 @@ function App() {
 
               {billMessage && (
                 <h3>{billMessage}</h3>
+              )}
+
+              {/* Final Bill Display */}
+              {billOrder && (
+                <div className="bill-details">
+                  <h2>Your Final Bill</h2>
+
+                  <p>
+                    Table Number: {billOrder.tableNumber}
+                  </p>
+
+                  {billOrder.items.map((item, index) => (
+                    <div key={index}>
+                      <p>
+                        {item.name} × {item.quantity}
+                        = ₹{item.price * item.quantity}
+                      </p>
+                    </div>
+                  ))}
+
+                  <h3>
+                    Total Amount: ₹{billOrder.totalAmount}
+                  </h3>
+
+                  <h3>
+                    Payment Status: {billStatus}
+                  </h3>
+                </div>
               )}
             </div>
           </div>
