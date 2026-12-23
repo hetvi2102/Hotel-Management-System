@@ -11,8 +11,6 @@ const menuData = [
     ]
   },
   {
-    
-  {
     category: "Punjabi Sabji",
     items: [
       { name: "Paneer Butter Masala", price: 380 },
@@ -45,9 +43,6 @@ const menuData = [
       { name: "Handi Veg Biryani", price: 290 }
     ]
   },
-
-  {
-    
   {
     category: "Manchurian",
     items: [
@@ -79,7 +74,6 @@ const menuData = [
       { name: "Clear Vegetable Soup", price: 280 }
     ]
   },
-  
   {
     category: "Pizza",
     items: [
@@ -124,22 +118,12 @@ const menuData = [
       { name: "Double Cheese Burger", price: 90 }
     ]
   },
-
   {
     category: "Desserts",
     items: [
-      {
-        name: "Ice Cream - Chocolate",
-        price: 60
-      },
-      {
-        name: "Ice Cream - Vanilla",
-        price: 50
-      },
-      {
-        name: "Brownie with Ice Cream",
-        price: 90
-      }
+      { name: "Ice Cream - Chocolate", price: 60 },
+      { name: "Ice Cream - Vanilla", price: 50 },
+      { name: "Brownie with Ice Cream", price: 90 }
     ]
   }
 ];
