@@ -364,11 +364,12 @@ function App() {
 
   return (
     <div key={category.category}>
-      {showMainHeading && (
-        <h1 className="main-category-heading">
-          {category.mainCategory}
-        </h1>
-      )}
+      {showMainHeading &&
+  category.mainCategory !== category.category && (
+    <h1 className="main-category-heading">
+      {category.mainCategory}
+    </h1>
+)}
 
       <div className="category">
         <h2>{category.category}</h2>
