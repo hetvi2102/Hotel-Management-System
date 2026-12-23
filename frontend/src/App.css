@@ -201,3 +201,104 @@ h1 {
   margin: 10px 0 16px;
   font-size: 14px;
 }
+
+/* Professional Customer Bill */
+.bill-details {
+  background: #ffffff;
+  color: #222222;
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 25px;
+  border: 1px solid #dddddd;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+  text-align: left;
+}
+
+.bill-header {
+  text-align: center;
+}
+
+.bill-header h1 {
+  color: #1d3557;
+  margin-bottom: 5px;
+}
+
+.bill-header p,
+.bill-thankyou {
+  color: #666666;
+  text-align: center;
+}
+
+.bill-info {
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+
+.bill-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.bill-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+}
+
+.bill-table th,
+.bill-table td {
+  border: 1px solid #dddddd;
+  padding: 10px;
+  text-align: left;
+}
+
+.bill-table th {
+  background: #1d3557;
+  color: white;
+}
+
+.bill-total {
+  text-align: right;
+  margin-top: 20px;
+  color: #087443;
+}
+
+.bill-payment {
+  background: #f1f5f9;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.bill-thankyou {
+  margin-top: 25px;
+  font-weight: bold;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .bill-details,
+  .bill-details * {
+    visibility: visible;
+  }
+
+  .bill-details {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px;
+    box-shadow: none;
+    border: none;
+    box-sizing: border-box;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

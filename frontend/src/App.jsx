@@ -473,31 +473,85 @@ function App() {
                 <h3>{billMessage}</h3>
               )}
 
-              {/* Final Bill Display */}
+              {/* Professional Final Bill */}
               {billOrder && (
                 <div className="bill-details">
-                  <h2>Your Final Bill</h2>
+                  <div className="bill-header">
+                    <h1>RESTAURANT NAME</h1>
+                    <p>Thank you for dining with us!</p>
+                    <h2>TAX INVOICE / BILL</h2>
+                  </div>
 
-                  <p>
-                    Table Number: {billOrder.tableNumber}
+                  <hr />
+
+                  <div className="bill-info">
+                    <p>
+                      <strong>Bill Number:</strong> {billOrder._id}
+                    </p>
+
+                    <p>
+                      <strong>Order ID:</strong> {orderId}
+                    </p>
+
+                    <p>
+                      <strong>Table Number:</strong> {billOrder.tableNumber}
+                    </p>
+
+                    <p>
+                      <strong>Date:</strong>{' '}
+                      {billOrder.createdAt
+                        ? new Date(billOrder.createdAt).toLocaleString('en-IN')
+                        : new Date().toLocaleString('en-IN')}
+                    </p>
+                  </div>
+
+                  <h3>Order Details</h3>
+
+                  <div className="bill-table-wrapper">
+                    <table className="bill-table">
+                      <thead>
+                        <tr>
+                          <th>Item</th>
+                          <th>Qty</th>
+                          <th>Rate</th>
+                          <th>Amount</th>
+                        </tr>
+                      </thead>
+
+                      <tbody>
+                        {(billOrder.items || []).map((item, index) => (
+                          <tr key={index}>
+                            <td>{item.name}</td>
+                            <td>{item.quantity}</td>
+                            <td>₹{item.price}</td>
+                            <td>₹{item.price * item.quantity}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="bill-total">
+                    <h2>
+                      Grand Total: ₹
+                      {billOrder.totalAmount ?? placedOrderTotal}
+                    </h2>
+                  </div>
+
+                  <div className="bill-payment">
+                    <h3>Payment Status: {billStatus}</h3>
+                  </div>
+
+                  <p className="bill-thankyou">
+                    Thank You! Visit Again.
                   </p>
 
-                  {billOrder.items.map((item, index) => (
-                    <div key={index}>
-                      <p>
-                        {item.name} × {item.quantity}
-                        = ₹{item.price * item.quantity}
-                      </p>
-                    </div>
-                  ))}
-
-                  <h3>
-                    Total Amount: ₹{billOrder.totalAmount}
-                  </h3>
-
-                  <h3>
-                    Payment Status: {billStatus}
-                  </h3>
+                  <button
+                    className="confirm-button no-print"
+                    onClick={() => window.print()}
+                  >
+                    Print / Download Bill
+                  </button>
                 </div>
               )}
             </div>
