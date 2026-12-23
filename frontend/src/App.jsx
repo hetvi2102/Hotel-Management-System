@@ -29,6 +29,7 @@ function App() {
   const [billOrder, setBillOrder] = useState(null);
 
   const rawTable = new URLSearchParams(window.location.search).get('table');
+
   const tableNumber =
     rawTable && rawTable.trim() ? rawTable.trim() : 'Not Assigned';
 
@@ -268,7 +269,6 @@ function App() {
       );
 
       setCart([]);
-
     } catch (error) {
       console.error('Order Error:', error);
 
@@ -314,7 +314,6 @@ function App() {
 
       setBillRequested(true);
       setBillMessage('Bill Request Sent Successfully!');
-
     } catch (error) {
       setBillMessage(
         error.message || 'Could not request bill. Please try again.'
@@ -323,6 +322,20 @@ function App() {
       setBillLoading(false);
     }
   }
+
+  // Demo Bill GST Calculation
+  const billSubtotal = billOrder
+    ? (billOrder.items || []).reduce(
+        (total, item) =>
+          total +
+          Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      )
+    : placedOrderTotal;
+
+  const cgstAmount = billSubtotal * 0.025;
+  const sgstAmount = billSubtotal * 0.025;
+  const billGrandTotal = billSubtotal + cgstAmount + sgstAmount;
 
   return (
     <div className="website">
@@ -333,6 +346,7 @@ function App() {
         Table Number: {tableNumber}
       </p>
 
+      {/* QR Codes */}
       <div className="qr-section">
         <h2>Table QR Codes</h2>
 
@@ -355,47 +369,45 @@ function App() {
         </div>
       </div>
 
-      
-{/* Menu */}
-{menuData.map((category, index) => {
-  const showMainHeading =
-    index === 0 ||
-    menuData[index - 1].mainCategory !== category.mainCategory;
+      {/* Menu */}
+      {menuData.map((category, index) => {
+        const showMainHeading =
+          index === 0 ||
+          menuData[index - 1].mainCategory !== category.mainCategory;
 
-  return (
-    <div key={category.category}>
-      {showMainHeading &&
-  category.mainCategory !== category.category && (
-    <h1 className="main-category-heading">
-      {category.mainCategory}
-    </h1>
-)}
-
-      <div className="category">
-        <h2>{category.category}</h2>
-
-        <div className="menu-list">
-          {category.items.map((item) => (
-            <div className="menu-card" key={item.name}>
-              <h3>{item.name}</h3>
-
-              {item.description && (
-                <p>{item.description}</p>
+        return (
+          <div key={category.category}>
+            {showMainHeading &&
+              category.mainCategory !== category.category && (
+                <h1 className="main-category-heading">
+                  {category.mainCategory}
+                </h1>
               )}
 
-              <h4>₹{item.price}</h4>
+            <div className="category">
+              <h2>{category.category}</h2>
 
-              <button onClick={() => addToCart(item)}>
-                Add to Cart
-              </button>
+              <div className="menu-list">
+                {category.items.map((item) => (
+                  <div className="menu-card" key={item.name}>
+                    <h3>{item.name}</h3>
+
+                    {item.description && (
+                      <p>{item.description}</p>
+                    )}
+
+                    <h4>₹{item.price}</h4>
+
+                    <button onClick={() => addToCart(item)}>
+                      Add to Cart
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-})}
-
+          </div>
+        );
+      })}
 
       {/* Cart */}
       <div className="cart-section">
@@ -490,13 +502,14 @@ function App() {
                 <h3>{billMessage}</h3>
               )}
 
-              {/* Professional Final Bill */}
+              {/* Professional Demo Bill */}
               {billOrder && (
                 <div className="bill-details">
                   <div className="bill-header">
-                    <h1>RESTAURANT NAME</h1>
+                    <h1>RESTAURANT MANAGEMENT SYSTEM</h1>
                     <p>Thank you for dining with us!</p>
-                    <h2>TAX INVOICE / BILL</h2>
+                    <h2>DEMO INVOICE</h2>
+                    <p>DEMO BILL - NOT A TAX INVOICE</p>
                   </div>
 
                   <hr />
@@ -515,12 +528,14 @@ function App() {
                     </p>
 
                     <p>
-                      <strong>Date:</strong>{' '}
+                      <strong>Date & Time:</strong>{' '}
                       {billOrder.createdAt
                         ? new Date(billOrder.createdAt).toLocaleString('en-IN')
                         : new Date().toLocaleString('en-IN')}
                     </p>
                   </div>
+
+                  <hr />
 
                   <h3>Order Details</h3>
 
@@ -540,23 +555,71 @@ function App() {
                           <tr key={index}>
                             <td>{item.name}</td>
                             <td>{item.quantity}</td>
-                            <td>₹{item.price}</td>
-                            <td>₹{item.price * item.quantity}</td>
+                            <td>₹{Number(item.price).toFixed(2)}</td>
+                            <td>
+                              ₹{(
+                                Number(item.price) * Number(item.quantity)
+                              ).toFixed(2)}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
 
+                  <hr />
+
                   <div className="bill-total">
+                    <p>
+                      <strong>Subtotal:</strong>
+                      ₹{billSubtotal.toFixed(2)}
+                    </p>
+
+                    <p>
+                      <strong>Discount:</strong>
+                      ₹0.00
+                    </p>
+
+                    <p>
+                      <strong>Taxable Amount:</strong>
+                      ₹{billSubtotal.toFixed(2)}
+                    </p>
+
+                    <p>
+                      <strong>CGST (2.5%):</strong>
+                      ₹{cgstAmount.toFixed(2)}
+                    </p>
+
+                    <p>
+                      <strong>SGST (2.5%):</strong>
+                      ₹{sgstAmount.toFixed(2)}
+                    </p>
+
+                    <hr />
+
                     <h2>
-                      Grand Total: ₹
-                      {billOrder.totalAmount ?? placedOrderTotal}
+                      Grand Total: ₹{billGrandTotal.toFixed(2)}
                     </h2>
                   </div>
 
+                  <hr />
+
                   <div className="bill-payment">
                     <h3>Payment Status: {billStatus}</h3>
+
+                    <p>
+                      <strong>Paid Amount:</strong>{' '}
+                      ₹{billStatus === 'Paid'
+                        ? billGrandTotal.toFixed(2)
+                        : '0.00'}
+                    </p>
+
+                    <p>
+                      <strong>Balance:</strong>{' '}
+                      ₹{billStatus === 'Paid'
+                        ? '0.00'
+                        : billGrandTotal.toFixed(2)}
+                    </p>
                   </div>
 
                   <p className="bill-thankyou">
