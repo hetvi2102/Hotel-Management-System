@@ -18,6 +18,9 @@ function Admin({ onLogout }) {
   const [selectedMonth, setSelectedMonth] = useState(
   getLocalDateString().slice(0, 7)
 );
+const [selectedYear, setSelectedYear] = useState(
+  String(new Date().getFullYear())
+);
   const refreshInFlight = useRef(false);
 
   async function fetchOrders() {
@@ -198,6 +201,49 @@ function Admin({ onLogout }) {
   );
 
   const monthlyBestSellingItem = monthlyItemSalesList[0];
+  // Yearly Sales Report
+const selectedYearOrders = orders.filter((order) => {
+  if (!order.createdAt) return false;
+
+  const orderDate = new Date(order.createdAt);
+
+  if (Number.isNaN(orderDate.getTime())) return false;
+
+  return String(orderDate.getFullYear()) === selectedYear;
+});
+
+const selectedYearRevenue = selectedYearOrders.reduce(
+  (total, order) => total + Number(order.totalAmount || 0),
+  0
+);
+
+const yearlyItemSales = {};
+
+selectedYearOrders.forEach((order) => {
+  (order.items || []).forEach((item) => {
+    const name = item.name || 'Unknown Item';
+    const quantity = Number(item.quantity || 0);
+    const price = Number(item.price || 0);
+
+    if (!yearlyItemSales[name]) {
+      yearlyItemSales[name] = { name, quantity: 0, revenue: 0 };
+    }
+
+    yearlyItemSales[name].quantity += quantity;
+    yearlyItemSales[name].revenue += price * quantity;
+  });
+});
+
+const yearlyItemSalesList = Object.values(yearlyItemSales).sort(
+  (a, b) => b.quantity - a.quantity
+);
+
+const yearlyTotalItems = yearlyItemSalesList.reduce(
+  (total, item) => total + item.quantity,
+  0
+);
+
+const yearlyBestSellingItem = yearlyItemSalesList[0];
 
   // Table Wise Orders
   const tableOrders = {};
@@ -476,6 +522,73 @@ function Admin({ onLogout }) {
           </table>
         </div>
       )}
+      {/* Yearly Sales Report */}
+<div style={{ marginTop: '35px' }}>
+  <h2>Yearly Sales Report</h2>
+
+  <label>Select Year: </label>
+  <input
+    type="number"
+    min="2000"
+    max={new Date().getFullYear()}
+    value={selectedYear}
+    onChange={(e) => setSelectedYear(e.target.value)}
+  />
+
+  <div className="dashboard-stats">
+    <div className="stat-card">
+      <h3>Yearly Orders</h3>
+      <p>{selectedYearOrders.length}</p>
+    </div>
+
+    <div className="stat-card">
+      <h3>Yearly Items Sold</h3>
+      <p>{yearlyTotalItems}</p>
+    </div>
+
+    <div className="stat-card">
+      <h3>Yearly Order Amount</h3>
+      <p>₹{selectedYearRevenue}</p>
+    </div>
+
+    <div className="stat-card">
+      <h3>Best Selling Item</h3>
+      <p>
+        {yearlyBestSellingItem
+          ? `${yearlyBestSellingItem.name} (${yearlyBestSellingItem.quantity})`
+          : 'No Sales'}
+      </p>
+    </div>
+  </div>
+
+  <h3>Yearly Item-wise Sales</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item Name</th>
+        <th>Quantity Sold</th>
+        <th>Revenue</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {yearlyItemSalesList.length > 0 ? (
+        yearlyItemSalesList.map((item, index) => (
+          <tr key={index}>
+            <td>{item.name}</td>
+            <td>{item.quantity}</td>
+            <td>₹{item.revenue}</td>
+          </tr>
+        ))
+      ) : (
+        <tr>
+          <td colSpan="3">No sales recorded for this year.</td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+</div>
 
       {/* All Orders */}
       <h2 style={{ marginTop: '35px' }}>All Customer Orders</h2>
