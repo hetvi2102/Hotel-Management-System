@@ -10,6 +10,7 @@ const menuData = [
     ]
   },
   {
+    category: "Punjabi",
     category: "Punjabi Sabji",
     items: [
       { name: "Paneer Butter Masala", price: 380 },
@@ -43,6 +44,7 @@ const menuData = [
     ]
   },
   {
+    category: "Chinese Food",
     category: "Manchurian",
     items: [
       { name: "Veg Manchurian Dry", price: 170 },
