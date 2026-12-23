@@ -1,5 +1,7 @@
+
 const menuData = [
   {
+    mainCategory: "Gujarati Food",
     category: "Gujarati Food",
     items: [
       {
@@ -9,8 +11,9 @@ const menuData = [
       }
     ]
   },
+
   {
-    category: "Punjabi",
+    mainCategory: "Punjabi Food",
     category: "Punjabi Sabji",
     items: [
       { name: "Paneer Butter Masala", price: 380 },
@@ -21,7 +24,9 @@ const menuData = [
       { name: "Palak Paneer", price: 390 }
     ]
   },
+
   {
+    mainCategory: "Punjabi Food",
     category: "Roti & Naan",
     items: [
       { name: "Tandoori Roti", price: 60 },
@@ -32,7 +37,9 @@ const menuData = [
       { name: "Lachha Paratha", price: 50 }
     ]
   },
+
   {
+    mainCategory: "Punjabi Food",
     category: "Biryani",
     items: [
       { name: "Veg Biryani", price: 270 },
@@ -43,8 +50,9 @@ const menuData = [
       { name: "Handi Veg Biryani", price: 290 }
     ]
   },
+
   {
-    category: "Chinese Food",
+    mainCategory: "Chinese Food",
     category: "Manchurian",
     items: [
       { name: "Veg Manchurian Dry", price: 170 },
@@ -54,7 +62,9 @@ const menuData = [
       { name: "Mushroom Manchurian", price: 170 }
     ]
   },
+
   {
+    mainCategory: "Chinese Food",
     category: "Noodles",
     items: [
       { name: "Veg Hakka Noodles", price: 170 },
@@ -65,7 +75,9 @@ const menuData = [
       { name: "Triple Schezwan Noodles", price: 210 }
     ]
   },
+
   {
+    mainCategory: "Chinese Food",
     category: "Soup",
     items: [
       { name: "Tomato Soup", price: 270 },
@@ -75,7 +87,9 @@ const menuData = [
       { name: "Clear Vegetable Soup", price: 280 }
     ]
   },
+
   {
+    mainCategory: "Fast Food",
     category: "Pizza",
     items: [
       { name: "Margherita Pizza", price: 180 },
@@ -86,7 +100,9 @@ const menuData = [
       { name: "Veg Supreme Pizza", price: 210 }
     ]
   },
+
   {
+    mainCategory: "Fast Food",
     category: "Sandwich",
     items: [
       { name: "Veg Sandwich", price: 130 },
@@ -98,7 +114,9 @@ const menuData = [
       { name: "Corn Cheese Sandwich", price: 180 }
     ]
   },
+
   {
+    mainCategory: "Fast Food",
     category: "French Fries",
     items: [
       { name: "Salted French Fries", price: 90 },
@@ -108,7 +126,9 @@ const menuData = [
       { name: "Loaded Cheese Fries", price: 130 }
     ]
   },
+
   {
+    mainCategory: "Fast Food",
     category: "Burger",
     items: [
       { name: "Veg Burger", price: 60 },
@@ -119,7 +139,9 @@ const menuData = [
       { name: "Double Cheese Burger", price: 90 }
     ]
   },
+
   {
+    mainCategory: "Desserts",
     category: "Desserts",
     items: [
       { name: "Ice Cream - Chocolate", price: 60 },

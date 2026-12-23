@@ -355,30 +355,46 @@ function App() {
         </div>
       </div>
 
-      {/* Menu */}
-      {menuData.map((category) => (
-        <div className="category" key={category.category}>
-          <h2>{category.category}</h2>
+      
+{/* Menu */}
+{menuData.map((category, index) => {
+  const showMainHeading =
+    index === 0 ||
+    menuData[index - 1].mainCategory !== category.mainCategory;
 
-          <div className="menu-list">
-            {category.items.map((item) => (
-              <div className="menu-card" key={item.name}>
-                <h3>{item.name}</h3>
+  return (
+    <div key={category.category}>
+      {showMainHeading && (
+        <h1 className="main-category-heading">
+          {category.mainCategory}
+        </h1>
+      )}
 
-                {item.description && (
-                  <p>{item.description}</p>
-                )}
+      <div className="category">
+        <h2>{category.category}</h2>
 
-                <h4>₹{item.price}</h4>
+        <div className="menu-list">
+          {category.items.map((item) => (
+            <div className="menu-card" key={item.name}>
+              <h3>{item.name}</h3>
 
-                <button onClick={() => addToCart(item)}>
-                  Add to Cart
-                </button>
-              </div>
-            ))}
-          </div>
+              {item.description && (
+                <p>{item.description}</p>
+              )}
+
+              <h4>₹{item.price}</h4>
+
+              <button onClick={() => addToCart(item)}>
+                Add to Cart
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
+    </div>
+  );
+})}
+
 
       {/* Cart */}
       <div className="cart-section">
