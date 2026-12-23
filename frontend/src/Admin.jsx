@@ -9,7 +9,6 @@ function Admin({ onLogout }) {
   const [lastUpdated, setLastUpdated] = useState('');
   const refreshInFlight = useRef(false);
 
-  // Fetch Orders
   async function fetchOrders() {
     const response = await fetch(apiUrl('/api/orders'), { cache: 'no-store' });
     const data = await parseJsonSafely(response);
@@ -21,7 +20,6 @@ function Admin({ onLogout }) {
     setOrders(data);
   }
 
-  // Fetch Bill Requests
   async function fetchBills() {
     const response = await fetch(apiUrl('/api/bill-requests'), { cache: 'no-store' });
     const data = await parseJsonSafely(response);
@@ -33,7 +31,6 @@ function Admin({ onLogout }) {
     setBillRequests(data);
   }
 
-  // Refresh both lists safely without overlapping requests
   async function refreshDashboard() {
     if (refreshInFlight.current) return;
 
@@ -50,11 +47,11 @@ function Admin({ onLogout }) {
     }
   }
 
-  // Auto Refresh Every 3 Seconds and on Tab Focus / Reconnect
   useEffect(() => {
     refreshDashboard();
 
     const interval = setInterval(refreshDashboard, 3000);
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         refreshDashboard();
@@ -71,7 +68,7 @@ function Admin({ onLogout }) {
     };
   }, []);
 
-  // Dashboard Calculations
+  // Overall Dashboard Calculations
   const totalOrders = orders.length;
 
   const totalRevenue = orders.reduce(
@@ -94,6 +91,60 @@ function Admin({ onLogout }) {
     0
   );
 
+  // Today's Orders
+  const now = new Date();
+
+  const todayOrders = orders.filter((order) => {
+    if (!order.createdAt) return false;
+
+    const orderDate = new Date(order.createdAt);
+
+    return (
+      !Number.isNaN(orderDate.getTime()) &&
+      orderDate.getDate() === now.getDate() &&
+      orderDate.getMonth() === now.getMonth() &&
+      orderDate.getFullYear() === now.getFullYear()
+    );
+  });
+
+  const todayRevenue = todayOrders.reduce(
+    (total, order) => total + Number(order.totalAmount || 0),
+    0
+  );
+
+  // Calculate item-wise sales
+  const itemSales = {};
+
+  todayOrders.forEach((order) => {
+    (order.items || []).forEach((item) => {
+      const name = item.name || 'Unknown Item';
+      const quantity = Number(item.quantity || 0);
+      const price = Number(item.price || 0);
+
+      if (!itemSales[name]) {
+        itemSales[name] = {
+          name,
+          quantity: 0,
+          revenue: 0
+        };
+      }
+
+      itemSales[name].quantity += quantity;
+      itemSales[name].revenue += price * quantity;
+    });
+  });
+
+  const itemSalesList = Object.values(itemSales).sort(
+    (a, b) => b.quantity - a.quantity
+  );
+
+  const todayTotalItems = itemSalesList.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const bestSellingItem = itemSalesList[0];
+
   // Table Wise Orders
   const tableOrders = {};
 
@@ -111,10 +162,8 @@ function Admin({ onLogout }) {
         minHeight: '100vh'
       }}
     >
-
       <h1>Admin Dashboard</h1>
 
-      {/* Logout Button */}
       <button
         onClick={onLogout}
         style={{
@@ -131,14 +180,18 @@ function Admin({ onLogout }) {
       </button>
 
       <p>Hotel Management System Overview</p>
+
       {lastUpdated && (
-        <p className="sync-status">Auto-refreshing every 3s (Last synced: {lastUpdated})</p>
+        <p className="sync-status">
+          Auto-refreshing every 3s (Last synced: {lastUpdated})
+        </p>
       )}
+
       {error && (
         <p className="error-banner">Connection issue: {error}</p>
       )}
 
-      {/* Dashboard Cards */}
+      {/* Existing Dashboard Cards */}
       <div
         style={{
           display: 'grid',
@@ -147,7 +200,6 @@ function Admin({ onLogout }) {
           marginTop: '25px'
         }}
       >
-
         <div style={cardStyle}>
           <h3>Total Orders</h3>
           <h1>{totalOrders}</h1>
@@ -172,13 +224,75 @@ function Admin({ onLogout }) {
           <h3>Paid Revenue</h3>
           <h1>₹{paidRevenue}</h1>
         </div>
-
       </div>
 
+      {/* Today's Sales Report */}
+      <h2 style={{ marginTop: '35px' }}>Today's Sales Report</h2>
+      <p>{now.toLocaleDateString()}</p>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gap: '20px',
+          marginTop: '20px'
+        }}
+      >
+        <div style={cardStyle}>
+          <h3>Today's Orders</h3>
+          <h1>{todayOrders.length}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Today's Items Sold</h3>
+          <h1>{todayTotalItems}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Today's Order Amount</h3>
+          <h1>₹{todayRevenue}</h1>
+        </div>
+
+        <div style={cardStyle}>
+          <h3>Best Selling Item</h3>
+          <h2>{bestSellingItem ? bestSellingItem.name : 'No Sales Yet'}</h2>
+          {bestSellingItem && (
+            <p>Sold: {bestSellingItem.quantity}</p>
+          )}
+        </div>
+      </div>
+
+      {/* Item Wise Sales */}
+      <h2 style={{ marginTop: '35px' }}>Today's Item Wise Sales</h2>
+
+      {itemSalesList.length === 0 ? (
+        <p>No sales recorded today.</p>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Quantity Sold</th>
+                <th>Total Amount</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {itemSalesList.map((item) => (
+                <tr key={item.name}>
+                  <td>{item.name}</td>
+                  <td>{item.quantity}</td>
+                  <td>₹{item.revenue}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* All Orders */}
-      <h2 style={{ marginTop: '35px' }}>
-        All Customer Orders
-      </h2>
+      <h2 style={{ marginTop: '35px' }}>All Customer Orders</h2>
 
       {orders.length === 0 ? (
         <p>No orders available.</p>
@@ -200,7 +314,6 @@ function Admin({ onLogout }) {
                 <tr key={order._id}>
                   <td>{order._id}</td>
                   <td>{order.tableNumber}</td>
-
                   <td>
                     {(order.items || []).map((item, index) => (
                       <div key={index}>
@@ -208,7 +321,6 @@ function Admin({ onLogout }) {
                       </div>
                     ))}
                   </td>
-
                   <td>₹{order.totalAmount}</td>
                   <td>{order.status}</td>
                 </tr>
@@ -219,9 +331,7 @@ function Admin({ onLogout }) {
       )}
 
       {/* Table Wise Orders */}
-      <h2 style={{ marginTop: '35px' }}>
-        Table Wise Orders
-      </h2>
+      <h2 style={{ marginTop: '35px' }}>Table Wise Orders</h2>
 
       {Object.keys(tableOrders).length === 0 ? (
         <p>No table orders available.</p>
@@ -235,9 +345,7 @@ function Admin({ onLogout }) {
       )}
 
       {/* Payment Details */}
-      <h2 style={{ marginTop: '35px' }}>
-        Payment Details
-      </h2>
+      <h2 style={{ marginTop: '35px' }}>Payment Details</h2>
 
       {billRequests.length === 0 ? (
         <p>No payment requests available.</p>
@@ -266,12 +374,10 @@ function Admin({ onLogout }) {
           </table>
         </div>
       )}
-
     </div>
   );
 }
 
-// Dashboard Card Style
 const cardStyle = {
   background: 'white',
   padding: '20px',
@@ -280,7 +386,6 @@ const cardStyle = {
   marginBottom: '15px'
 };
 
-// Table Style
 const tableStyle = {
   width: '100%',
   borderCollapse: 'collapse',
