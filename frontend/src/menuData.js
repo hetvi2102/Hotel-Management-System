@@ -1,4 +1,3 @@
-
 const menuData = [
   {
     category: "Gujarati Food",
