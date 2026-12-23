@@ -2,11 +2,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl, parseJsonSafely } from './config';
 
+function getLocalDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function Admin({ onLogout }) {
   const [orders, setOrders] = useState([]);
   const [billRequests, setBillRequests] = useState([]);
   const [error, setError] = useState('');
   const [lastUpdated, setLastUpdated] = useState('');
+  const [selectedDate, setSelectedDate] = useState(getLocalDateString());
   const refreshInFlight = useRef(false);
 
   async function fetchOrders() {
@@ -91,31 +99,27 @@ function Admin({ onLogout }) {
     0
   );
 
-  // Today's Orders
-  const now = new Date();
-
-  const todayOrders = orders.filter((order) => {
+  // Selected Date Sales Report
+  const selectedOrders = orders.filter((order) => {
     if (!order.createdAt) return false;
 
     const orderDate = new Date(order.createdAt);
 
     return (
       !Number.isNaN(orderDate.getTime()) &&
-      orderDate.getDate() === now.getDate() &&
-      orderDate.getMonth() === now.getMonth() &&
-      orderDate.getFullYear() === now.getFullYear()
+      getLocalDateString(orderDate) === selectedDate
     );
   });
 
-  const todayRevenue = todayOrders.reduce(
+  const selectedRevenue = selectedOrders.reduce(
     (total, order) => total + Number(order.totalAmount || 0),
     0
   );
 
-  // Calculate item-wise sales
+  // Item Wise Sales
   const itemSales = {};
 
-  todayOrders.forEach((order) => {
+  selectedOrders.forEach((order) => {
     (order.items || []).forEach((item) => {
       const name = item.name || 'Unknown Item';
       const quantity = Number(item.quantity || 0);
@@ -138,7 +142,7 @@ function Admin({ onLogout }) {
     (a, b) => b.quantity - a.quantity
   );
 
-  const todayTotalItems = itemSalesList.reduce(
+  const selectedTotalItems = itemSalesList.reduce(
     (total, item) => total + item.quantity,
     0
   );
@@ -152,6 +156,10 @@ function Admin({ onLogout }) {
     const table = order.tableNumber;
     tableOrders[table] = (tableOrders[table] || 0) + 1;
   });
+
+  const formattedSelectedDate = selectedDate
+    ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString()
+    : '';
 
   return (
     <div
@@ -191,7 +199,7 @@ function Admin({ onLogout }) {
         <p className="error-banner">Connection issue: {error}</p>
       )}
 
-      {/* Existing Dashboard Cards */}
+      {/* Overall Dashboard Cards */}
       <div
         style={{
           display: 'grid',
@@ -226,10 +234,52 @@ function Admin({ onLogout }) {
         </div>
       </div>
 
-      {/* Today's Sales Report */}
-      <h2 style={{ marginTop: '35px' }}>Today's Sales Report</h2>
-      <p>{now.toLocaleDateString()}</p>
+      {/* Date Filter */}
+      <h2 style={{ marginTop: '35px' }}>Sales Report</h2>
 
+      <div style={{ ...cardStyle, maxWidth: '350px' }}>
+        <label
+          htmlFor="sales-date"
+          style={{ display: 'block', marginBottom: '10px', fontWeight: 'bold' }}
+        >
+          Select Date:
+        </label>
+
+        <input
+          id="sales-date"
+          type="date"
+          value={selectedDate}
+          max={getLocalDateString()}
+          onChange={(e) => setSelectedDate(e.target.value)}
+          style={{
+            padding: '10px',
+            fontSize: '16px',
+            border: '1px solid #ccc',
+            borderRadius: '6px',
+            width: '100%',
+            boxSizing: 'border-box'
+          }}
+        />
+
+        <button
+          onClick={() => setSelectedDate(getLocalDateString())}
+          style={{
+            marginTop: '12px',
+            padding: '9px 15px',
+            background: '#2563eb',
+            color: 'white',
+            border: 'none',
+            borderRadius: '6px',
+            cursor: 'pointer'
+          }}
+        >
+          Today
+        </button>
+      </div>
+
+      <h3>Sales Report for: {formattedSelectedDate}</h3>
+
+      {/* Selected Date Sales Cards */}
       <div
         style={{
           display: 'grid',
@@ -239,18 +289,18 @@ function Admin({ onLogout }) {
         }}
       >
         <div style={cardStyle}>
-          <h3>Today's Orders</h3>
-          <h1>{todayOrders.length}</h1>
+          <h3>Selected Date Orders</h3>
+          <h1>{selectedOrders.length}</h1>
         </div>
 
         <div style={cardStyle}>
-          <h3>Today's Items Sold</h3>
-          <h1>{todayTotalItems}</h1>
+          <h3>Items Sold</h3>
+          <h1>{selectedTotalItems}</h1>
         </div>
 
         <div style={cardStyle}>
-          <h3>Today's Order Amount</h3>
-          <h1>₹{todayRevenue}</h1>
+          <h3>Order Amount</h3>
+          <h1>₹{selectedRevenue}</h1>
         </div>
 
         <div style={cardStyle}>
@@ -263,10 +313,10 @@ function Admin({ onLogout }) {
       </div>
 
       {/* Item Wise Sales */}
-      <h2 style={{ marginTop: '35px' }}>Today's Item Wise Sales</h2>
+      <h2 style={{ marginTop: '35px' }}>Item Wise Sales</h2>
 
       {itemSalesList.length === 0 ? (
-        <p>No sales recorded today.</p>
+        <p>No sales recorded for this date.</p>
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={tableStyle}>
