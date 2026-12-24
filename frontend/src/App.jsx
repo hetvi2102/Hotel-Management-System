@@ -21,6 +21,8 @@ function App() {
   const [orderStatus, setOrderStatus] = useState('');
   const [orderMessage, setOrderMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [inventory, setInventory] = useState([]);
+  const [inventoryLoaded, setInventoryLoaded] = useState(false);
 
   const [billRequested, setBillRequested] = useState(false);
   const [billMessage, setBillMessage] = useState('');
@@ -40,6 +42,48 @@ function App() {
     window.location.pathname.replace(/\/+$/, '') || '/';
 
   const statusCheckInFlight = useRef(false);
+
+  // Fetch Inventory Stock
+  useEffect(() => {
+    let active = true;
+
+    async function fetchStock() {
+      try {
+        const response = await fetch(
+          apiUrl('/api/inventory'),
+          { cache: 'no-store' }
+        );
+
+        const data = await parseJsonSafely(response);
+
+        if (response.ok && Array.isArray(data) && active) {
+          setInventory(data);
+          setInventoryLoaded(true);
+        }
+      } catch (error) {
+        console.log('Inventory Fetch Error:', error);
+      }
+    }
+
+    fetchStock();
+
+    const interval = setInterval(fetchStock, 5000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, []);
+
+  // Get Available Stock
+  function getAvailableStock(itemName) {
+    const stockItem = inventory.find(
+      (stock) =>
+        stock.name.toLowerCase() === itemName.toLowerCase()
+    );
+
+    return stockItem ? Number(stockItem.stock) : 0;
+  }
 
   // Check Order Status
   const checkOrderStatus = useCallback(async () => {
@@ -175,12 +219,35 @@ function App() {
 
   // Add Item to Cart
   function addToCart(item) {
-    setOrderPlaced(false);
-    setOrderMessage('');
+    if (!inventoryLoaded) {
+      setOrderMessage('Please wait. Stock is loading.');
+      return;
+    }
+
+    const availableStock = getAvailableStock(item.name);
 
     const existingItem = cart.find(
       (cartItem) => cartItem.name === item.name
     );
+
+    const currentQuantity = existingItem
+      ? existingItem.quantity
+      : 0;
+
+    if (availableStock <= 0) {
+      setOrderMessage(`${item.name} is out of stock.`);
+      return;
+    }
+
+    if (currentQuantity >= availableStock) {
+      setOrderMessage(
+        `Only ${availableStock} ${item.name} available in stock.`
+      );
+      return;
+    }
+
+    setOrderPlaced(false);
+    setOrderMessage('');
 
     if (existingItem) {
       setCart(
@@ -197,6 +264,23 @@ function App() {
 
   // Increase Quantity
   function increaseQuantity(name) {
+    const availableStock = getAvailableStock(name);
+
+    const existingItem = cart.find(
+      (item) => item.name === name
+    );
+
+    if (!existingItem) return;
+
+    if (existingItem.quantity >= availableStock) {
+      setOrderMessage(
+        `Only ${availableStock} ${name} available in stock.`
+      );
+      return;
+    }
+
+    setOrderMessage('');
+
     setCart(
       cart.map((item) =>
         item.name === name
@@ -208,6 +292,8 @@ function App() {
 
   // Decrease Quantity
   function decreaseQuantity(name) {
+    setOrderMessage('');
+
     setCart(
       cart
         .map((item) =>
@@ -269,6 +355,7 @@ function App() {
       );
 
       setCart([]);
+
     } catch (error) {
       console.error('Order Error:', error);
 
@@ -314,6 +401,7 @@ function App() {
 
       setBillRequested(true);
       setBillMessage('Bill Request Sent Successfully!');
+
     } catch (error) {
       setBillMessage(
         error.message || 'Could not request bill. Please try again.'
@@ -388,21 +476,62 @@ function App() {
               <h2>{category.category}</h2>
 
               <div className="menu-list">
-                {category.items.map((item) => (
-                  <div className="menu-card" key={item.name}>
-                    <h3>{item.name}</h3>
+                {category.items.map((item) => {
+                  const availableStock = getAvailableStock(item.name);
 
-                    {item.description && (
-                      <p>{item.description}</p>
-                    )}
+                  const cartItem = cart.find(
+                    (cartItem) => cartItem.name === item.name
+                  );
 
-                    <h4>₹{item.price}</h4>
+                  const currentQuantity = cartItem
+                    ? cartItem.quantity
+                    : 0;
 
-                    <button onClick={() => addToCart(item)}>
-                      Add to Cart
-                    </button>
-                  </div>
-                ))}
+                  const outOfStock =
+                    inventoryLoaded && availableStock <= 0;
+
+                  const maxStockAdded =
+                    inventoryLoaded &&
+                    availableStock > 0 &&
+                    currentQuantity >= availableStock;
+
+                  return (
+                    <div className="menu-card" key={item.name}>
+                      <h3>{item.name}</h3>
+
+                      {item.description && (
+                        <p>{item.description}</p>
+                      )}
+
+                      <h4>₹{item.price}</h4>
+
+                      <p className="stock-status">
+                        {!inventoryLoaded
+                          ? 'Checking Stock...'
+                          : availableStock > 0
+                          ? `Available Stock: ${availableStock}`
+                          : 'Out of Stock'}
+                      </p>
+
+                      <button
+                        onClick={() => addToCart(item)}
+                        disabled={
+                          !inventoryLoaded ||
+                          outOfStock ||
+                          maxStockAdded
+                        }
+                      >
+                        {!inventoryLoaded
+                          ? 'Loading...'
+                          : outOfStock
+                          ? 'Out of Stock'
+                          : maxStockAdded
+                          ? 'Maximum Stock Added'
+                          : 'Add to Cart'}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -417,33 +546,41 @@ function App() {
           <p>Your cart is empty.</p>
         ) : (
           <>
-            {cart.map((item) => (
-              <div className="cart-item" key={item.name}>
-                <span>
-                  {item.name} - ₹{item.price}
-                </span>
+            {cart.map((item) => {
+              const availableStock = getAvailableStock(item.name);
 
-                <div className="quantity">
-                  <button
-                    onClick={() => decreaseQuantity(item.name)}
-                  >
-                    -
-                  </button>
+              return (
+                <div className="cart-item" key={item.name}>
+                  <span>
+                    {item.name} - ₹{item.price}
+                  </span>
 
-                  <span>{item.quantity}</span>
+                  <div className="quantity">
+                    <button
+                      onClick={() => decreaseQuantity(item.name)}
+                    >
+                      -
+                    </button>
 
-                  <button
-                    onClick={() => increaseQuantity(item.name)}
-                  >
-                    +
-                  </button>
+                    <span>{item.quantity}</span>
+
+                    <button
+                      onClick={() => increaseQuantity(item.name)}
+                      disabled={
+                        !inventoryLoaded ||
+                        item.quantity >= availableStock
+                      }
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <strong>
+                    ₹{item.price * item.quantity}
+                  </strong>
                 </div>
-
-                <strong>
-                  ₹{item.price * item.quantity}
-                </strong>
-              </div>
-            ))}
+              );
+            })}
 
             <h3 className="total">
               Total: ₹{totalAmount}
@@ -452,7 +589,7 @@ function App() {
             <button
               className="confirm-button"
               onClick={confirmOrder}
-              disabled={loading}
+              disabled={loading || !inventoryLoaded}
             >
               {loading ? 'Placing Order...' : 'Confirm Order'}
             </button>
