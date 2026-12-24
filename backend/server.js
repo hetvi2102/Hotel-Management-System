@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -109,8 +108,29 @@ const billSchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// Inventory Schema
+const inventorySchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  stock: {
+    type: Number,
+    default: 20,
+    min: 0
+  },
+  lowStockLimit: {
+    type: Number,
+    default: 5,
+    min: 0
+  }
+}, { timestamps: true });
+
 const Order = mongoose.model('Order', orderSchema);
 const BillRequest = mongoose.model('BillRequest', billSchema);
+const Inventory = mongoose.model('Inventory', inventorySchema);
 
 // Health Check Endpoint
 apiRouter.get('/health', (req, res) => {
@@ -120,6 +140,92 @@ apiRouter.get('/health', (req, res) => {
     database: isConnected ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString()
   });
+});
+
+// Get All Inventory Items
+apiRouter.get('/inventory', async (req, res) => {
+  try {
+    const items = await Inventory.find().sort({ name: 1 });
+    res.json(items);
+  } catch (error) {
+    console.error('Fetch Inventory Error:', error.message);
+    res.status(500).json({ message: 'Failed to load inventory' });
+  }
+});
+
+// Initialize Inventory Items
+apiRouter.post('/inventory/initialize', async (req, res) => {
+  try {
+    const items = req.body?.items;
+
+    if (!Array.isArray(items)) {
+      return res.status(400).json({ message: 'Items must be an array' });
+    }
+
+    const operations = items
+      .filter((item) => typeof item?.name === 'string' && item.name.trim())
+      .map((item) => ({
+        updateOne: {
+          filter: { name: item.name.trim() },
+          update: {
+            $setOnInsert: {
+              name: item.name.trim(),
+              stock: 20,
+              lowStockLimit: 5
+            }
+          },
+          upsert: true
+        }
+      }));
+
+    if (operations.length > 0) {
+      await Inventory.bulkWrite(operations);
+    }
+
+    const inventory = await Inventory.find().sort({ name: 1 });
+    res.json(inventory);
+  } catch (error) {
+    console.error('Initialize Inventory Error:', error.message);
+    res.status(500).json({ message: 'Failed to initialize inventory' });
+  }
+});
+
+
+// Update Inventory Stock
+apiRouter.put('/inventory/:id', async (req, res) => {
+  try {
+    const { stock, lowStockLimit } = req.body || {};
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid inventory ID' });
+    }
+
+    if (
+      !Number.isInteger(stock) ||
+      stock < 0 ||
+      !Number.isInteger(lowStockLimit) ||
+      lowStockLimit < 0
+    ) {
+      return res.status(400).json({
+        message: 'Stock and low stock limit must be valid non-negative numbers'
+      });
+    }
+
+    const item = await Inventory.findByIdAndUpdate(
+      req.params.id,
+      { stock, lowStockLimit },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!item) {
+      return res.status(404).json({ message: 'Inventory item not found' });
+    }
+
+    res.json(item);
+  } catch (error) {
+    console.error('Update Inventory Error:', error.message);
+    res.status(500).json({ message: 'Failed to update inventory' });
+  }
 });
 
 // Place Order
