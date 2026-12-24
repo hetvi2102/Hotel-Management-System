@@ -26,6 +26,8 @@ function Admin({ onLogout }) {
   // Selected bill for viewing and printing
   const [selectedBillId, setSelectedBillId] = useState(null);
   const [inventory, setInventory] = useState([]);
+  const [inventoryHistory, setInventoryHistory] = useState([]);
+  const [historyError, setHistoryError] = useState('');
   const [inventoryLoading, setInventoryLoading] = useState(false);
   const [inventoryError, setInventoryError] = useState('');
   const [stockInputs, setStockInputs] = useState({});
@@ -113,6 +115,22 @@ function Admin({ onLogout }) {
     return next;
   });
 }
+const fetchInventoryHistory = async () => {
+  try {
+    const response = await fetch(apiUrl('/api/inventory-history'));
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Failed to fetch stock history');
+    }
+
+    setInventoryHistory(Array.isArray(data) ? data : []);
+    setHistoryError('');
+  } catch (error) {
+    console.error('Inventory history error:', error);
+    setHistoryError('Unable to load stock history');
+  }
+};
 
 async function initializeInventory() {
   setInventoryLoading(true);
@@ -219,6 +237,13 @@ async function updateInventoryItem(item) {
   }
   useEffect(() => {
   initializeInventory();
+  fetchInventoryHistory();
+
+  const historyInterval = setInterval(() => {
+    fetchInventoryHistory();
+  }, 5000);
+
+  return () => clearInterval(historyInterval);
 }, []);
 
   useEffect(() => {
@@ -984,7 +1009,51 @@ async function updateInventoryItem(item) {
 {!inventoryLoading && inventory.length === 0 && !inventoryError && (
   <p>No inventory items found.</p>
 )}
+      {/* Inventory Stock History */}
+      <h2 style={{ marginTop: '35px' }}>Stock History</h2>
 
+      {historyError && (
+        <p style={{ color: 'red' }}>{historyError}</p>
+      )}
+
+      {inventoryHistory.length === 0 ? (
+        <p>No stock history available yet.</p>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th>Item Name</th>
+                <th>Action</th>
+                <th>Previous Stock</th>
+                <th>Changed Quantity</th>
+                <th>New Stock</th>
+                <th>Order ID</th>
+                <th>Date & Time</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {inventoryHistory.map((entry) => (
+                <tr key={entry._id}>
+                  <td>{entry.itemName}</td>
+                  <td>{entry.action}</td>
+                  <td>{entry.previousStock}</td>
+                  <td>{entry.changedQuantity}</td>
+                  <td>{entry.newStock}</td>
+                  <td>{entry.orderId || '—'}</td>
+                  <td>
+                    {entry.createdAt
+                      ? new Date(entry.createdAt).toLocaleString('en-IN')
+                      : '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      
       {/* Bill History */}
       <h2 style={{ marginTop: '35px' }}>Customer Bill History</h2>
 
