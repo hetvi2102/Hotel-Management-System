@@ -1,4 +1,3 @@
-
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -76,7 +75,7 @@ const orderSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['New Order', 'Preparing', 'Ready'],
+    enum: ['New Order', 'Preparing', 'Ready', 'Cancelled'],
     default: 'New Order'
   }
 }, { timestamps: true });
@@ -100,7 +99,7 @@ const billSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['Pending', 'Bill Generated', 'Paid'],
+    enum: ['Pending', 'Bill Generated', 'Paid', 'Cancelled'],
     default: 'Pending'
   }
 }, { timestamps: true });
@@ -134,7 +133,12 @@ const inventoryHistorySchema = new mongoose.Schema({
   },
   action: {
     type: String,
-    enum: ['Stock Added', 'Stock Deducted', 'Stock Updated'],
+    enum: [
+  'Stock Added',
+  'Stock Deducted',
+  'Stock Updated',
+  'Stock Restored'
+],
     required: true
   },
   previousStock: {
@@ -479,7 +483,116 @@ apiRouter.get('/orders/:id', async (req, res) => {
     res.status(500).json({ message: 'Failed to load order' });
   }
 });
+// Cancel Order and Restore Stock
+apiRouter.post('/orders/:id/cancel', async (req, res) => {
+  const session = await mongoose.startSession();
 
+  try {
+    let cancelledOrder;
+
+    await session.withTransaction(async () => {
+      const order = await Order.findById(req.params.id).session(session);
+
+      if (!order) {
+        throw new Error('Order not found');
+      }
+
+      if (order.status === 'Cancelled') {
+        throw new Error('This order is already cancelled');
+      }
+
+      const billRequest = await BillRequest.findOne({
+        orderId: order._id.toString()
+      }).session(session);
+
+      if (
+        billRequest &&
+        ['Bill Generated', 'Paid'].includes(billRequest.status)
+      ) {
+        throw new Error(
+          'Cannot cancel this order because its bill is generated or paid'
+        );
+      }
+
+      // Combine duplicate food items
+      const itemQuantities = new Map();
+
+      for (const item of order.items) {
+        const itemName = String(item.name || '').trim();
+        const quantity = Number(item.quantity);
+
+        if (!itemName || !Number.isInteger(quantity) || quantity <= 0) {
+          throw new Error('Invalid item details in this order');
+        }
+
+        itemQuantities.set(
+          itemName,
+          (itemQuantities.get(itemName) || 0) + quantity
+        );
+      }
+
+      const historyRecords = [];
+
+      // Restore stock for every item
+      for (const [itemName, quantity] of itemQuantities) {
+        const inventoryItem = await Inventory.findOneAndUpdate(
+          { name: itemName },
+          { $inc: { stock: quantity } },
+          {
+            new: true,
+            session,
+            runValidators: true
+          }
+        );
+
+        if (!inventoryItem) {
+          throw new Error(`Inventory item not found: ${itemName}`);
+        }
+
+        historyRecords.push({
+          itemName,
+          action: 'Stock Restored',
+          previousStock: inventoryItem.stock - quantity,
+          changedQuantity: quantity,
+          newStock: inventoryItem.stock,
+          orderId: order._id.toString()
+        });
+      }
+
+      // Cancel pending bill request
+      if (billRequest && billRequest.status === 'Pending') {
+        billRequest.status = 'Cancelled';
+        await billRequest.save({ session });
+      }
+
+      // Cancel order
+      order.status = 'Cancelled';
+      await order.save({ session });
+
+      // Save stock restoration history
+      if (historyRecords.length > 0) {
+        await InventoryHistory.insertMany(historyRecords, { session });
+      }
+
+      cancelledOrder = order;
+    });
+
+    res.json({
+      message: 'Order cancelled and stock restored successfully',
+      order: cancelledOrder
+    });
+
+  } catch (error) {
+    console.log('Cancel Order Error:', error);
+
+    res.status(400).json({
+      message: error.message || 'Could not cancel order'
+    });
+
+  } finally {
+    await session.endSession();
+  }
+});
 // Update Order Status
 apiRouter.put('/orders/:id', async (req, res) => {
   try {
@@ -564,7 +677,7 @@ apiRouter.put('/bill-requests/:id', async (req, res) => {
   try {
     const { status } = req.body || {};
 
-    const allowedStatuses = ['Pending', 'Bill Generated', 'Paid'];
+    const allowedStatuses = ['Pending', 'Bill Generated', 'Paid', 'Cancelled'];
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({ message: 'Invalid bill status' });
