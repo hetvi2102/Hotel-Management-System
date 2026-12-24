@@ -22,12 +22,16 @@ function Admin({ onLogout }) {
     String(new Date().getFullYear())
   );
 
+  // Selected bill for viewing and printing
+  const [selectedBillId, setSelectedBillId] = useState(null);
+
   const refreshInFlight = useRef(false);
 
   async function fetchOrders() {
     const response = await fetch(apiUrl('/api/orders'), {
       cache: 'no-store'
     });
+
     const data = await parseJsonSafely(response);
 
     if (!response.ok || !Array.isArray(data)) {
@@ -41,6 +45,7 @@ function Admin({ onLogout }) {
     const response = await fetch(apiUrl('/api/bill-requests'), {
       cache: 'no-store'
     });
+
     const data = await parseJsonSafely(response);
 
     if (!response.ok || !Array.isArray(data)) {
@@ -70,6 +75,7 @@ function Admin({ onLogout }) {
       }
 
       await Promise.all([fetchOrders(), fetchBills()]);
+
       alert(`Bill status updated to ${status}`);
     } catch (error) {
       alert(error.message || 'Could not update bill status');
@@ -286,6 +292,34 @@ function Admin({ onLogout }) {
     ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString()
     : '';
 
+  // Selected Bill Details
+  const selectedBillRequest = billRequests.find(
+    (bill) => String(bill._id) === String(selectedBillId)
+  );
+
+  const selectedBillOrder = selectedBillRequest
+    ? orders.find(
+        (order) =>
+          String(order._id) === String(selectedBillRequest.orderId)
+      )
+    : null;
+
+  // Demo GST Calculation
+  const selectedBillSubtotal = selectedBillOrder
+    ? (selectedBillOrder.items || []).reduce(
+        (total, item) =>
+          total +
+          Number(item.price || 0) * Number(item.quantity || 0),
+        0
+      )
+    : 0;
+
+  const selectedCGST = selectedBillSubtotal * 0.025;
+  const selectedSGST = selectedBillSubtotal * 0.025;
+
+  const selectedBillGrandTotal =
+    selectedBillSubtotal + selectedCGST + selectedSGST;
+
   return (
     <div
       style={{
@@ -432,6 +466,7 @@ function Admin({ onLogout }) {
 
       <div style={{ ...cardStyle, maxWidth: '350px' }}>
         <label htmlFor="sales-month">Select Month:</label>
+
         <input
           id="sales-month"
           type="month"
@@ -503,6 +538,7 @@ function Admin({ onLogout }) {
 
       <div style={{ ...cardStyle, maxWidth: '350px' }}>
         <label htmlFor="sales-year">Select Year:</label>
+
         <input
           id="sales-year"
           type="number"
@@ -686,6 +722,235 @@ function Admin({ onLogout }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Bill History */}
+      <h2 style={{ marginTop: '35px' }}>Customer Bill History</h2>
+
+      <div style={cardStyle}>
+        <h3>Total Bills: {billRequests.length}</h3>
+        <h3>
+          Paid Bills: {completedPayments.length}
+        </h3>
+      </div>
+
+      {billRequests.length === 0 ? (
+        <p>No bill history available.</p>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th>Bill Number</th>
+                <th>Table</th>
+                <th>Order ID</th>
+                <th>Amount</th>
+                <th>Payment Status</th>
+                <th>Bill Action</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {billRequests.map((bill) => (
+                <tr key={bill._id}>
+                  <td>{bill._id}</td>
+                  <td>{bill.tableNumber}</td>
+                  <td>{bill.orderId}</td>
+                  <td>₹{bill.totalAmount}</td>
+                  <td>{bill.status}</td>
+                  <td>
+                    {bill.status === 'Bill Generated' ||
+                    bill.status === 'Paid' ? (
+                      <button
+                        onClick={() => {
+                          setSelectedBillId(bill._id);
+                        }}
+                        style={{
+                          ...buttonStyle,
+                          background: '#2563eb',
+                          color: 'white'
+                        }}
+                      >
+                        View Bill
+                      </button>
+                    ) : (
+                      <span>Waiting for bill generation</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Selected Bill Preview */}
+      {selectedBillId && (
+        <div style={{ marginTop: '35px' }}>
+          <h2>Selected Customer Bill</h2>
+
+          {selectedBillOrder ? (
+            <div className="bill-details">
+              <div className="bill-header">
+                <h1>RESTAURANT MANAGEMENT SYSTEM</h1>
+                <p>Thank you for dining with us!</p>
+                <h2>DEMO INVOICE</h2>
+                <p>DEMO BILL - NOT A TAX INVOICE</p>
+              </div>
+
+              <hr />
+
+              <div className="bill-info">
+                <p>
+                  <strong>Bill Number:</strong>{' '}
+                  {selectedBillRequest?._id}
+                </p>
+
+                <p>
+                  <strong>Order ID:</strong>{' '}
+                  {selectedBillOrder._id}
+                </p>
+
+                <p>
+                  <strong>Table Number:</strong>{' '}
+                  {selectedBillOrder.tableNumber}
+                </p>
+
+                <p>
+                  <strong>Date & Time:</strong>{' '}
+                  {selectedBillOrder.createdAt
+                    ? new Date(selectedBillOrder.createdAt).toLocaleString('en-IN')
+                    : 'Not Available'}
+                </p>
+              </div>
+
+              <hr />
+
+              <h3>Order Details</h3>
+
+              <div className="bill-table-wrapper">
+                <table className="bill-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Qty</th>
+                      <th>Rate</th>
+                      <th>Amount</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {(selectedBillOrder.items || []).map((item, index) => (
+                      <tr key={index}>
+                        <td>{item.name}</td>
+                        <td>{item.quantity}</td>
+                        <td>₹{Number(item.price || 0).toFixed(2)}</td>
+                        <td>
+                          ₹{(
+                            Number(item.price || 0) *
+                            Number(item.quantity || 0)
+                          ).toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <hr />
+
+              <div className="bill-total">
+                <p>
+                  <strong>Subtotal:</strong>{' '}
+                  ₹{selectedBillSubtotal.toFixed(2)}
+                </p>
+
+                <p>
+                  <strong>Discount:</strong> ₹0.00
+                </p>
+
+                <p>
+                  <strong>Taxable Amount:</strong>{' '}
+                  ₹{selectedBillSubtotal.toFixed(2)}
+                </p>
+
+                <p>
+                  <strong>CGST (2.5%):</strong>{' '}
+                  ₹{selectedCGST.toFixed(2)}
+                </p>
+
+                <p>
+                  <strong>SGST (2.5%):</strong>{' '}
+                  ₹{selectedSGST.toFixed(2)}
+                </p>
+
+                <hr />
+
+                <h2>
+                  Grand Total: ₹{selectedBillGrandTotal.toFixed(2)}
+                </h2>
+              </div>
+
+              <hr />
+
+              <div className="bill-payment">
+                <h3>
+                  Payment Status: {selectedBillRequest?.status}
+                </h3>
+
+                <p>
+                  <strong>Paid Amount:</strong>{' '}
+                  ₹{selectedBillRequest?.status === 'Paid'
+                    ? selectedBillGrandTotal.toFixed(2)
+                    : '0.00'}
+                </p>
+
+                <p>
+                  <strong>Balance:</strong>{' '}
+                  ₹{selectedBillRequest?.status === 'Paid'
+                    ? '0.00'
+                    : selectedBillGrandTotal.toFixed(2)}
+                </p>
+              </div>
+
+              <p className="bill-thankyou">
+                Thank You! Visit Again.
+              </p>
+
+              <button
+                className="confirm-button no-print"
+                onClick={() => window.print()}
+              >
+                Print / Download PDF
+              </button>
+
+              <button
+                className="no-print"
+                onClick={() => setSelectedBillId(null)}
+                style={{
+                  ...buttonStyle,
+                  background: '#dc2626',
+                  marginLeft: '10px'
+                }}
+              >
+                Close Bill
+              </button>
+            </div>
+          ) : (
+            <div style={cardStyle}>
+              <p>
+                Order details could not be found for this bill.
+              </p>
+
+              <button
+                onClick={() => setSelectedBillId(null)}
+                style={buttonStyle}
+              >
+                Close
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
