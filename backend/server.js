@@ -1,3 +1,4 @@
+
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -13,11 +14,7 @@ const apiRouter = express.Router();
 const frontendDistPath = path.join(__dirname, '../frontend/dist');
 const frontendIndexPath = path.join(frontendDistPath, 'index.html');
 
-// CORS configuration:
-// - Always allows requests with no Origin header (mobile apps, curl, health checks)
-// - Always allows same-origin requests
-// - If ALLOWED_ORIGINS is set (comma-separated URLs), restricts cross-origin access to that list
-// - Otherwise allows cross-origin requests (safe because credentials/cookies are not used)
+// CORS configuration
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
@@ -53,7 +50,7 @@ const corsOptionsDelegate = (req, callback) => {
 app.use(cors(corsOptionsDelegate));
 app.use(express.json({ limit: '1mb' }));
 
-// Prevent mobile browsers and proxies from caching API responses
+// Prevent API response caching
 apiRouter.use((req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.set('Pragma', 'no-cache');
@@ -128,13 +125,49 @@ const inventorySchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// Inventory History Schema
+const inventoryHistorySchema = new mongoose.Schema({
+  itemName: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  action: {
+    type: String,
+    enum: ['Stock Added', 'Stock Deducted', 'Stock Updated'],
+    required: true
+  },
+  previousStock: {
+    type: Number,
+    required: true
+  },
+  changedQuantity: {
+    type: Number,
+    required: true
+  },
+  newStock: {
+    type: Number,
+    required: true
+  },
+  orderId: {
+    type: String,
+    default: ''
+  }
+}, { timestamps: true });
+
+// Models
 const Order = mongoose.model('Order', orderSchema);
 const BillRequest = mongoose.model('BillRequest', billSchema);
 const Inventory = mongoose.model('Inventory', inventorySchema);
+const InventoryHistory = mongoose.model(
+  'InventoryHistory',
+  inventoryHistorySchema
+);
 
 // Health Check Endpoint
 apiRouter.get('/health', (req, res) => {
   const isConnected = mongoose.connection.readyState === 1;
+
   res.status(isConnected ? 200 : 503).json({
     status: isConnected ? 'ok' : 'error',
     database: isConnected ? 'connected' : 'disconnected',
@@ -190,6 +223,16 @@ apiRouter.post('/inventory/initialize', async (req, res) => {
   }
 });
 
+// Get Inventory Stock History
+apiRouter.get('/inventory-history', async (req, res) => {
+  try {
+    const history = await InventoryHistory.find().sort({ createdAt: -1 });
+    res.json(history);
+  } catch (error) {
+    console.error('Fetch Inventory History Error:', error.message);
+    res.status(500).json({ message: 'Failed to load inventory history' });
+  }
+});
 
 // Update Inventory Stock
 apiRouter.put('/inventory/:id', async (req, res) => {
@@ -211,6 +254,14 @@ apiRouter.put('/inventory/:id', async (req, res) => {
       });
     }
 
+    const previousItem = await Inventory.findById(req.params.id);
+
+    if (!previousItem) {
+      return res.status(404).json({ message: 'Inventory item not found' });
+    }
+
+    const previousStock = previousItem.stock;
+
     const item = await Inventory.findByIdAndUpdate(
       req.params.id,
       { stock, lowStockLimit },
@@ -221,13 +272,27 @@ apiRouter.put('/inventory/:id', async (req, res) => {
       return res.status(404).json({ message: 'Inventory item not found' });
     }
 
+    if (stock !== previousStock) {
+      try {
+        await InventoryHistory.create({
+          itemName: item.name,
+          action: stock > previousStock ? 'Stock Added' : 'Stock Updated',
+          previousStock,
+          changedQuantity: Math.abs(stock - previousStock),
+          newStock: stock,
+          orderId: ''
+        });
+      } catch (historyError) {
+        console.error('Stock History Error:', historyError.message);
+      }
+    }
+
     res.json(item);
   } catch (error) {
     console.error('Update Inventory Error:', error.message);
     res.status(500).json({ message: 'Failed to update inventory' });
   }
 });
-
 
 // Place Order
 apiRouter.post('/orders', async (req, res) => {
@@ -242,6 +307,7 @@ apiRouter.post('/orders', async (req, res) => {
         )
       )
     );
+
     deductedItems.length = 0;
   };
 
@@ -274,6 +340,7 @@ apiRouter.post('/orders', async (req, res) => {
       const name = typeof item?.name === 'string'
         ? item.name.trim()
         : '';
+
       const price = Number(item?.price);
       const quantity = Number(item?.quantity);
 
@@ -337,7 +404,10 @@ apiRouter.post('/orders', async (req, res) => {
 
       deductedItems.push({
         id: inventoryItem._id,
-        quantity
+        itemName: inventoryItem.name,
+        quantity,
+        previousStock: inventoryItem.stock + quantity,
+        newStock: inventoryItem.stock
       });
     }
 
@@ -347,6 +417,24 @@ apiRouter.post('/orders', async (req, res) => {
       totalAmount: Math.round(computedTotal * 100) / 100,
       status: 'New Order'
     });
+
+    // Save Stock Deduction History only after order is created
+    try {
+      if (deductedItems.length > 0) {
+        await InventoryHistory.insertMany(
+          deductedItems.map((item) => ({
+            itemName: item.itemName,
+            action: 'Stock Deducted',
+            previousStock: item.previousStock,
+            changedQuantity: item.quantity,
+            newStock: item.newStock,
+            orderId: String(order._id)
+          }))
+        );
+      }
+    } catch (historyError) {
+      console.error('Order Stock History Error:', historyError.message);
+    }
 
     res.status(201).json(order);
 
@@ -372,7 +460,7 @@ apiRouter.get('/orders', async (req, res) => {
   }
 });
 
-// Get Single Order by ID (for Customer order status tracking)
+// Get Single Order by ID
 apiRouter.get('/orders/:id', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -380,6 +468,7 @@ apiRouter.get('/orders/:id', async (req, res) => {
     }
 
     const order = await Order.findById(req.params.id);
+
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
@@ -434,11 +523,13 @@ apiRouter.post('/bill-requests', async (req, res) => {
     }
 
     const existingBill = await BillRequest.findOne({ orderId });
+
     if (existingBill) {
       return res.status(200).json(existingBill);
     }
 
     const order = await Order.findById(orderId);
+
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
@@ -501,13 +592,17 @@ apiRouter.put('/bill-requests/:id', async (req, res) => {
   }
 });
 
+// API routes
 app.use('/api', apiRouter);
+
 app.use('/api', (req, res) => {
   res.status(404).json({ message: 'API route not found' });
 });
 
+// Serve Frontend
 if (fs.existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath));
+
   app.use((req, res, next) => {
     if (req.method !== 'GET' || !req.accepts('html')) {
       return next();
@@ -543,6 +638,7 @@ mongoose.connect(MONGO_URI, {
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
+
       if (fs.existsSync(frontendIndexPath)) {
         console.log(`Serving frontend build from ${frontendDistPath}`);
       }
@@ -550,6 +646,7 @@ mongoose.connect(MONGO_URI, {
 
     const shutdown = () => {
       console.log('Shutting down server...');
+
       server.close(() => {
         mongoose.connection.close(false).finally(() => process.exit(0));
       });
