@@ -151,4 +151,12 @@ const menuData = [
   }
 ];
 
+// Set default stock for every food item
+menuData.forEach((category) => {
+  category.items.forEach((item) => {
+    item.stock = 20;
+    item.lowStockLimit = 5;
+  });
+});
+
 export default menuData;

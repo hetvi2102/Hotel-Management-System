@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl, parseJsonSafely } from './config';
+import menuData from './menuData';
 
 function getLocalDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -24,7 +25,10 @@ function Admin({ onLogout }) {
 
   // Selected bill for viewing and printing
   const [selectedBillId, setSelectedBillId] = useState(null);
-
+  const [inventory, setInventory] = useState([]);
+  const [inventoryLoading, setInventoryLoading] = useState(false);
+  const [inventoryError, setInventoryError] = useState('');
+  const [stockInputs, setStockInputs] = useState({});
   const refreshInFlight = useRef(false);
 
   async function fetchOrders() {
@@ -81,7 +85,122 @@ function Admin({ onLogout }) {
       alert(error.message || 'Could not update bill status');
     }
   }
+  async function fetchInventory() {
+  const response = await fetch(apiUrl('/api/inventory'), {
+    cache: 'no-store'
+  });
 
+  const data = await parseJsonSafely(response);
+
+  if (!response.ok || !Array.isArray(data)) {
+    throw new Error(data?.message || 'Could not load inventory');
+  }
+
+  setInventory(data);
+
+  setStockInputs((prev) => {
+    const next = { ...prev };
+
+    data.forEach((item) => {
+      if (next[item._id] === undefined) {
+        next[item._id] = {
+          stock: String(item.stock),
+          lowStockLimit: String(item.lowStockLimit)
+        };
+      }
+    });
+
+    return next;
+  });
+}
+
+async function initializeInventory() {
+  setInventoryLoading(true);
+  setInventoryError('');
+
+  try {
+    const items = menuData.flatMap((category) =>
+      category.items.map((item) => ({
+        name: item.name
+      }))
+    );
+
+    const response = await fetch(apiUrl('/api/inventory/initialize'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ items })
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok || !Array.isArray(data)) {
+      throw new Error(data?.message || 'Could not initialize inventory');
+    }
+
+    setInventory(data);
+
+    setStockInputs((prev) => {
+      const next = { ...prev };
+
+      data.forEach((item) => {
+        next[item._id] = {
+          stock: String(item.stock),
+          lowStockLimit: String(item.lowStockLimit)
+        };
+      });
+
+      return next;
+    });
+  } catch (error) {
+    setInventoryError(error.message || 'Could not load inventory');
+  } finally {
+    setInventoryLoading(false);
+  }
+}
+async function updateInventoryItem(item) {
+  const values = stockInputs[item._id] || {};
+
+  const stock = Number(values.stock);
+  const lowStockLimit = Number(values.lowStockLimit);
+
+  if (
+    !Number.isInteger(stock) ||
+    stock < 0 ||
+    !Number.isInteger(lowStockLimit) ||
+    lowStockLimit < 0
+  ) {
+    alert('Please enter valid stock numbers.');
+    return;
+  }
+
+  try {
+    const response = await fetch(apiUrl(`/api/inventory/${item._id}`), {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ stock, lowStockLimit })
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Could not update stock');
+    }
+
+    setInventory((prev) =>
+      prev.map((existingItem) =>
+        existingItem._id === data._id ? data : existingItem
+      )
+    );
+
+    alert(`${item.name} stock updated successfully!`);
+  } catch (error) {
+    alert(error.message || 'Could not update stock');
+  }
+}
   async function refreshDashboard() {
     if (refreshInFlight.current) return;
 
@@ -98,6 +217,9 @@ function Admin({ onLogout }) {
       refreshInFlight.current = false;
     }
   }
+  useEffect(() => {
+  initializeInventory();
+}, []);
 
   useEffect(() => {
     refreshDashboard();
@@ -724,6 +846,144 @@ function Admin({ onLogout }) {
           </table>
         </div>
       )}
+      
+      {/* Inventory / Stock Management */}
+<h2 style={{ marginTop: '35px' }}>Inventory / Stock Management</h2>
+
+<div style={statsGridStyle}>
+  <div style={cardStyle}>
+    <h3>Total Food Items</h3>
+    <h1>{inventory.length}</h1>
+  </div>
+
+  <div style={cardStyle}>
+    <h3>Low Stock Items</h3>
+    <h1 style={{ color: '#d97706' }}>
+      {inventory.filter(
+        (item) => item.stock > 0 && item.stock <= item.lowStockLimit
+      ).length}
+    </h1>
+  </div>
+
+  <div style={cardStyle}>
+    <h3>Out of Stock</h3>
+    <h1 style={{ color: '#dc2626' }}>
+      {inventory.filter((item) => item.stock === 0).length}
+    </h1>
+  </div>
+</div>
+
+{inventoryLoading && <p>Loading inventory...</p>}
+
+{inventoryError && (
+  <p style={{ color: 'red' }}>{inventoryError}</p>
+)}
+
+{!inventoryLoading && inventory.length > 0 && (
+  <div style={{ overflowX: 'auto' }}>
+    <table style={tableStyle}>
+      <thead>
+        <tr>
+          <th>Food Item</th>
+          <th>Current Stock</th>
+          <th>Low Stock Limit</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {inventory.map((item) => {
+          const values = stockInputs[item._id] || {
+            stock: String(item.stock),
+            lowStockLimit: String(item.lowStockLimit)
+          };
+
+          const status =
+            item.stock === 0
+              ? 'Out of Stock'
+              : item.stock <= item.lowStockLimit
+              ? 'Low Stock'
+              : 'In Stock';
+
+          return (
+            <tr key={item._id}>
+              <td>{item.name}</td>
+
+              <td>
+                <input
+                  type="number"
+                  min="0"
+                  value={values.stock}
+                  onChange={(e) =>
+                    setStockInputs((prev) => ({
+                      ...prev,
+                      [item._id]: {
+                        ...values,
+                        stock: e.target.value
+                      }
+                    }))
+                  }
+                  style={{ ...inputStyle, width: '100px' }}
+                />
+              </td>
+
+              <td>
+                <input
+                  type="number"
+                  min="0"
+                  value={values.lowStockLimit}
+                  onChange={(e) =>
+                    setStockInputs((prev) => ({
+                      ...prev,
+                      [item._id]: {
+                        ...values,
+                        lowStockLimit: e.target.value
+                      }
+                    }))
+                  }
+                  style={{ ...inputStyle, width: '100px' }}
+                />
+              </td>
+
+              <td>
+                <strong
+                  style={{
+                    color:
+                      status === 'Out of Stock'
+                        ? '#dc2626'
+                        : status === 'Low Stock'
+                        ? '#d97706'
+                        : '#16a34a'
+                  }}
+                >
+                  {status}
+                </strong>
+              </td>
+
+              <td>
+                <button
+                  onClick={() => updateInventoryItem(item)}
+                  style={{
+                    ...buttonStyle,
+                    background: '#16a34a',
+                    color: 'white'
+                  }}
+                >
+                  Update Stock
+                </button>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+)}
+
+{!inventoryLoading && inventory.length === 0 && !inventoryError && (
+  <p>No inventory items found.</p>
+)}
 
       {/* Bill History */}
       <h2 style={{ marginTop: '35px' }}>Customer Bill History</h2>
