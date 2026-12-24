@@ -49,7 +49,35 @@ function Kitchen() {
       refreshInFlight.current = false;
     }
   }
+  // Cancel Order
+async function cancelOrder(orderId) {
+  const confirmed = window.confirm(
+    'Are you sure you want to cancel this order? Stock will be restored.'
+  );
 
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(
+      apiUrl(`/api/orders/${encodeURIComponent(orderId)}/cancel`),
+      {
+        method: 'POST'
+      }
+    );
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Order cancellation failed');
+    }
+
+    alert('Order cancelled and stock restored successfully!');
+
+    await refreshKitchen();
+  } catch (cancelError) {
+    alert('Could not cancel order: ' + cancelError.message);
+  }
+}
   // Update Order Status
   async function updateStatus(orderId, newStatus) {
     try {
@@ -193,6 +221,46 @@ function Kitchen() {
             {order.status === 'Ready' && (
               <h3>Order is Ready!</h3>
             )}
+            {order.status !== 'Cancelled' && (
+  <button
+    onClick={() => cancelOrder(order._id)}
+    style={{
+      backgroundColor: '#dc3545',
+      color: 'white',
+      padding: '10px 18px',
+      border: 'none',
+      borderRadius: '5px',
+      cursor: 'pointer',
+      marginTop: '10px'
+    }}
+  >
+    Cancel Order
+  </button>
+)}
+
+{order.status === 'Cancelled' && (
+  <h3 style={{ color: 'red' }}>Order Cancelled</h3>
+)}
+            {order.status !== 'Cancelled' && (
+  <button
+    onClick={() => cancelOrder(order._id)}
+    style={{
+      backgroundColor: '#dc3545',
+      color: 'white',
+      padding: '10px 18px',
+      border: 'none',
+      borderRadius: '5px',
+      cursor: 'pointer',
+      marginTop: '10px'
+    }}
+  >
+    Cancel Order
+  </button>
+)}
+
+{order.status === 'Cancelled' && (
+  <h3 style={{ color: 'red' }}>Order Cancelled</h3>
+)}
           </div>
         ))
       )}
