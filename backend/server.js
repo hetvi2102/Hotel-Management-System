@@ -228,8 +228,23 @@ apiRouter.put('/inventory/:id', async (req, res) => {
   }
 });
 
+
 // Place Order
 apiRouter.post('/orders', async (req, res) => {
+  const deductedItems = [];
+
+  const rollbackStock = async () => {
+    await Promise.allSettled(
+      deductedItems.map((item) =>
+        Inventory.updateOne(
+          { _id: item.id },
+          { $inc: { stock: item.quantity } }
+        )
+      )
+    );
+    deductedItems.length = 0;
+  };
+
   try {
     const rawTable = req.body?.tableNumber;
     const tableNumber = typeof rawTable === 'number'
@@ -239,33 +254,91 @@ apiRouter.post('/orders', async (req, res) => {
         : '';
 
     if (!tableNumber) {
-      return res.status(400).json({ message: 'Table number is required' });
+      return res.status(400).json({
+        message: 'Table number is required'
+      });
     }
 
     const rawItems = req.body?.items;
+
     if (!Array.isArray(rawItems) || rawItems.length === 0) {
-      return res.status(400).json({ message: 'Order must contain at least one item' });
+      return res.status(400).json({
+        message: 'Order must contain at least one item'
+      });
     }
 
     const sanitizedItems = [];
     let computedTotal = 0;
 
     for (const item of rawItems) {
-      const name = typeof item?.name === 'string' ? item.name.trim() : '';
+      const name = typeof item?.name === 'string'
+        ? item.name.trim()
+        : '';
       const price = Number(item?.price);
       const quantity = Number(item?.quantity);
 
-      if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(quantity) || quantity < 1) {
-        return res.status(400).json({ message: 'Invalid order item details' });
+      if (
+        !name ||
+        !Number.isFinite(price) ||
+        price < 0 ||
+        !Number.isInteger(quantity) ||
+        quantity < 1
+      ) {
+        return res.status(400).json({
+          message: 'Invalid order item details'
+        });
       }
 
       const cleanItem = { name, price, quantity };
-      if (typeof item.description === 'string' && item.description.trim()) {
+
+      if (
+        typeof item.description === 'string' &&
+        item.description.trim()
+      ) {
         cleanItem.description = item.description.trim();
       }
 
       sanitizedItems.push(cleanItem);
       computedTotal += price * quantity;
+    }
+
+    // Combine quantities of duplicate food items
+    const quantitiesByName = new Map();
+
+    for (const item of sanitizedItems) {
+      quantitiesByName.set(
+        item.name,
+        (quantitiesByName.get(item.name) || 0) + item.quantity
+      );
+    }
+
+    // Deduct stock safely from MongoDB
+    for (const [name, quantity] of quantitiesByName) {
+      const inventoryItem = await Inventory.findOneAndUpdate(
+        {
+          name,
+          stock: { $gte: quantity }
+        },
+        {
+          $inc: { stock: -quantity }
+        },
+        {
+          returnDocument: 'after'
+        }
+      );
+
+      if (!inventoryItem) {
+        await rollbackStock();
+
+        return res.status(409).json({
+          message: `${name} is out of stock or insufficient stock is available`
+        });
+      }
+
+      deductedItems.push({
+        id: inventoryItem._id,
+        quantity
+      });
     }
 
     const order = await Order.create({
@@ -276,9 +349,15 @@ apiRouter.post('/orders', async (req, res) => {
     });
 
     res.status(201).json(order);
+
   } catch (error) {
+    await rollbackStock();
+
     console.error('Create Order Error:', error.message);
-    res.status(500).json({ message: 'Failed to place order' });
+
+    res.status(500).json({
+      message: 'Failed to place order'
+    });
   }
 });
 
