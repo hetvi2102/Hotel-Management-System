@@ -302,3 +302,136 @@ h1 {
     display: none !important;
   }
 }
+
+/* Professional Bill Design */
+.bill-details {
+  width: 100%;
+  max-width: 650px;
+  margin: 25px auto;
+  padding: 30px;
+  background: #ffffff;
+  color: #222;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  text-align: left;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.bill-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.bill-header h1 {
+  font-size: 25px;
+  margin-bottom: 8px;
+  color: #222;
+}
+
+.bill-header h2 {
+  margin: 15px 0 5px;
+  letter-spacing: 1px;
+}
+
+.bill-info {
+  margin: 20px 0;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.bill-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 15px 0;
+}
+
+.bill-table th,
+.bill-table td {
+  border: 1px solid #ddd;
+  padding: 10px 7px;
+  text-align: center;
+}
+
+.bill-table th {
+  background: #f1f1f1;
+  color: #222;
+}
+
+.bill-total {
+  margin-top: 20px;
+  text-align: right;
+  line-height: 2;
+}
+
+.bill-payment {
+  margin-top: 20px;
+  padding: 15px;
+  background: #f7f7f7;
+  border-radius: 6px;
+  line-height: 1.8;
+}
+
+.bill-thankyou {
+  text-align: center;
+  margin: 25px 0 15px;
+  font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .bill-details {
+    padding: 15px;
+    margin: 15px auto;
+  }
+
+  .bill-header h1 {
+    font-size: 19px;
+  }
+
+  .bill-table th,
+  .bill-table td {
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+}
+
+/* Print / Save as PDF */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .bill-details,
+  .bill-details * {
+    visibility: visible;
+  }
+
+  .bill-details {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 10px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .bill-table {
+    width: 100%;
+  }
+
+  .bill-table tr {
+    break-inside: avoid;
+  }
+}
