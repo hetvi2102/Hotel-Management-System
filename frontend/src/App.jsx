@@ -688,7 +688,7 @@ function App() {
 
               {/* Professional Demo Bill */}
               {billOrder && (
-                <div className="bill-details">
+                <div className="bill-details" id="customer-bill">
                   <div className="bill-header">
                     <h1>RESTAURANT MANAGEMENT SYSTEM</h1>
                     <p>Thank you for dining with us!</p>
