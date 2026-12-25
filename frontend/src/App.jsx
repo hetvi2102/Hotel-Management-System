@@ -485,28 +485,7 @@ function App() {
         Table Number: {tableNumber}
       </p>
 
-      {/* QR Codes */}
-      <div className="qr-section">
-        <h2>Table QR Codes</h2>
-
-        <div className="qr-list">
-          {[1, 2, 3].map((number) => {
-            const qrUrl = `${qrBaseUrl}/?table=${number}`;
-
-            return (
-              <div className="qr-card" key={number}>
-                <h3>Table {number}</h3>
-
-                <QRCodeSVG
-                  value={qrUrl}
-                  size={150}
-                  aria-label={`Table ${number} QR Code`}
-                />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      
 
       {/* Menu */}
       {menuData.map((category, index) => {

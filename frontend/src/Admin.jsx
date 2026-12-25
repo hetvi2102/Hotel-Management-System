@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl, parseJsonSafely } from './config';
 import menuData from './menuData';
+import { QRCodeSVG } from 'qrcode.react';
 
 function getLocalDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -516,6 +517,27 @@ const totalCancelledOrders = cancelledOrders.length;
       }}
     >
       <h1>Admin Dashboard</h1>
+      <div className="qr-section">
+  <h2>Table QR Codes</h2>
+
+  <div className="qr-list">
+    {[1, 2, 3].map((number) => {
+      const qrUrl = `${window.location.origin}/?table=${number}`;
+
+      return (
+        <div className="qr-card" key={number}>
+          <h3>Table {number}</h3>
+
+          <QRCodeSVG
+            value={qrUrl}
+            size={150}
+            aria-label={`Table ${number} QR Code`}
+          />
+        </div>
+      );
+    })}
+  </div>
+</div>
 
       <button
         onClick={onLogout}
