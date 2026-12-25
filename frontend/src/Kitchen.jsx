@@ -11,7 +11,10 @@ function Kitchen() {
 
   // Fetch All Orders
   async function fetchOrders() {
-    const response = await fetch(apiUrl('/api/orders'), { cache: 'no-store' });
+    const response = await fetch(apiUrl('/api/orders'), {
+      cache: 'no-store'
+    });
+
     const data = await parseJsonSafely(response);
 
     if (!response.ok || !Array.isArray(data)) {
@@ -23,7 +26,10 @@ function Kitchen() {
 
   // Fetch Bill Requests
   async function fetchBillRequests() {
-    const response = await fetch(apiUrl('/api/bill-requests'), { cache: 'no-store' });
+    const response = await fetch(apiUrl('/api/bill-requests'), {
+      cache: 'no-store'
+    });
+
     const data = await parseJsonSafely(response);
 
     if (!response.ok || !Array.isArray(data)) {
@@ -38,46 +44,56 @@ function Kitchen() {
     if (refreshInFlight.current) return;
 
     refreshInFlight.current = true;
+
     try {
-      await Promise.all([fetchOrders(), fetchBillRequests()]);
+      await Promise.all([
+        fetchOrders(),
+        fetchBillRequests()
+      ]);
+
       setError('');
       setLastUpdated(new Date().toLocaleTimeString());
+
     } catch (fetchError) {
       console.log('Error refreshing kitchen display:', fetchError);
       setError(fetchError.message || 'Could not connect to server');
+
     } finally {
       refreshInFlight.current = false;
     }
   }
-  // Cancel Order
-async function cancelOrder(orderId) {
-  const confirmed = window.confirm(
-    'Are you sure you want to cancel this order? Stock will be restored.'
-  );
 
-  if (!confirmed) return;
-
-  try {
-    const response = await fetch(
-      apiUrl(`/api/orders/${encodeURIComponent(orderId)}/cancel`),
-      {
-        method: 'POST'
-      }
+  // Cancel Order and Restore Stock
+  async function cancelOrder(orderId) {
+    const confirmed = window.confirm(
+      'Are you sure you want to cancel this order? Stock will be restored.'
     );
 
-    const data = await parseJsonSafely(response);
+    if (!confirmed) return;
 
-    if (!response.ok) {
-      throw new Error(data?.message || 'Order cancellation failed');
+    try {
+      const response = await fetch(
+        apiUrl(`/api/orders/${encodeURIComponent(orderId)}/cancel`),
+        {
+          method: 'POST'
+        }
+      );
+
+      const data = await parseJsonSafely(response);
+
+      if (!response.ok) {
+        throw new Error(data?.message || 'Order cancellation failed');
+      }
+
+      alert('Order cancelled and stock restored successfully!');
+
+      await refreshKitchen();
+
+    } catch (cancelError) {
+      alert('Could not cancel order: ' + cancelError.message);
     }
-
-    alert('Order cancelled and stock restored successfully!');
-
-    await refreshKitchen();
-  } catch (cancelError) {
-    alert('Could not cancel order: ' + cancelError.message);
   }
-}
+
   // Update Order Status
   async function updateStatus(orderId, newStatus) {
     try {
@@ -101,8 +117,10 @@ async function cancelOrder(orderId) {
       }
 
       await fetchOrders();
+
       setError('');
       setLastUpdated(new Date().toLocaleTimeString());
+
     } catch (updateError) {
       console.log('Order Update Error:', updateError);
       alert('Could not update order status: ' + updateError.message);
@@ -132,31 +150,44 @@ async function cancelOrder(orderId) {
       }
 
       await fetchBillRequests();
+
       setError('');
       setLastUpdated(new Date().toLocaleTimeString());
+
     } catch (updateError) {
       console.log('Bill Update Error:', updateError);
       alert('Could not update bill status: ' + updateError.message);
     }
   }
 
-  // Automatically Refresh Every 3 Seconds and on Tab Focus / Reconnect
+  // Automatically Refresh Every 3 Seconds
+  // and on Tab Focus / Reconnect
   useEffect(() => {
     refreshKitchen();
 
     const interval = setInterval(refreshKitchen, 3000);
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         refreshKitchen();
       }
     };
 
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener(
+      'visibilitychange',
+      handleVisibilityChange
+    );
+
     window.addEventListener('online', refreshKitchen);
 
     return () => {
       clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+
+      document.removeEventListener(
+        'visibilitychange',
+        handleVisibilityChange
+      );
+
       window.removeEventListener('online', refreshKitchen);
     };
   }, []);
@@ -165,11 +196,17 @@ async function cancelOrder(orderId) {
     <div style={{ padding: '25px' }}>
 
       <h1>Kitchen Display System</h1>
+
       {lastUpdated && (
-        <p className="sync-status">Auto-refreshing every 3s (Last synced: {lastUpdated})</p>
+        <p className="sync-status">
+          Auto-refreshing every 3s (Last synced: {lastUpdated})
+        </p>
       )}
+
       {error && (
-        <p className="error-banner">Connection issue: {error}</p>
+        <p className="error-banner">
+          Connection issue: {error}
+        </p>
       )}
 
       {/* Customer Orders */}
@@ -204,7 +241,9 @@ async function cancelOrder(orderId) {
 
             {order.status === 'New Order' && (
               <button
-                onClick={() => updateStatus(order._id, 'Preparing')}
+                onClick={() =>
+                  updateStatus(order._id, 'Preparing')
+                }
               >
                 Accept Order
               </button>
@@ -212,7 +251,9 @@ async function cancelOrder(orderId) {
 
             {order.status === 'Preparing' && (
               <button
-                onClick={() => updateStatus(order._id, 'Ready')}
+                onClick={() =>
+                  updateStatus(order._id, 'Ready')
+                }
               >
                 Order Ready
               </button>
@@ -221,46 +262,31 @@ async function cancelOrder(orderId) {
             {order.status === 'Ready' && (
               <h3>Order is Ready!</h3>
             )}
-            {order.status !== 'Cancelled' && (
-  <button
-    onClick={() => cancelOrder(order._id)}
-    style={{
-      backgroundColor: '#dc3545',
-      color: 'white',
-      padding: '10px 18px',
-      border: 'none',
-      borderRadius: '5px',
-      cursor: 'pointer',
-      marginTop: '10px'
-    }}
-  >
-    Cancel Order
-  </button>
-)}
 
-{order.status === 'Cancelled' && (
-  <h3 style={{ color: 'red' }}>Order Cancelled</h3>
-)}
+            {/* Single Cancel Order Button */}
             {order.status !== 'Cancelled' && (
-  <button
-    onClick={() => cancelOrder(order._id)}
-    style={{
-      backgroundColor: '#dc3545',
-      color: 'white',
-      padding: '10px 18px',
-      border: 'none',
-      borderRadius: '5px',
-      cursor: 'pointer',
-      marginTop: '10px'
-    }}
-  >
-    Cancel Order
-  </button>
-)}
+              <button
+                onClick={() => cancelOrder(order._id)}
+                style={{
+                  backgroundColor: '#dc3545',
+                  color: 'white',
+                  padding: '10px 18px',
+                  border: 'none',
+                  borderRadius: '5px',
+                  cursor: 'pointer',
+                  marginTop: '10px'
+                }}
+              >
+                Cancel Order
+              </button>
+            )}
 
-{order.status === 'Cancelled' && (
-  <h3 style={{ color: 'red' }}>Order Cancelled</h3>
-)}
+            {order.status === 'Cancelled' && (
+              <h3 style={{ color: 'red' }}>
+                Order Cancelled
+              </h3>
+            )}
+
           </div>
         ))
       )}
@@ -294,7 +320,10 @@ async function cancelOrder(orderId) {
             {request.status === 'Pending' && (
               <button
                 onClick={() =>
-                  updateBillStatus(request.orderId, 'Bill Generated')
+                  updateBillStatus(
+                    request.orderId,
+                    'Bill Generated'
+                  )
                 }
               >
                 Bill Generated
@@ -304,7 +333,10 @@ async function cancelOrder(orderId) {
             {request.status === 'Bill Generated' && (
               <button
                 onClick={() =>
-                  updateBillStatus(request.orderId, 'Paid')
+                  updateBillStatus(
+                    request.orderId,
+                    'Paid'
+                  )
                 }
               >
                 Mark as Paid
@@ -314,6 +346,7 @@ async function cancelOrder(orderId) {
             {request.status === 'Paid' && (
               <h3>Payment Completed!</h3>
             )}
+
           </div>
         ))
       )}
