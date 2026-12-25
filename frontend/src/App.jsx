@@ -559,6 +559,40 @@ function App() {
                           ? 'Maximum Stock Added'
                           : 'Add to Cart'}
                       </button>
+                                            {currentQuantity > 0 && (
+                        <div style={{
+                          marginTop: '12px',
+                          padding: '10px',
+                          background: '#f5f1eb',
+                          borderRadius: '8px'
+                        }}>
+                          <p style={{ marginBottom: '8px' }}>
+                            Selected Quantity: {currentQuantity}
+                          </p>
+
+                          <div style={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            gap: '15px'
+                          }}>
+                            <button
+                              onClick={() => decreaseQuantity(item.name)}
+                            >
+                              -
+                            </button>
+
+                            <strong>{currentQuantity}</strong>
+
+                            <button
+                              onClick={() => increaseQuantity(item.name)}
+                              disabled={currentQuantity >= availableStock}
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
