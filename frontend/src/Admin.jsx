@@ -790,63 +790,65 @@ const totalCancelledOrders = cancelledOrders.length;
           </tbody>
         </table>
       </div>
+      
+
       {/* Order Cancellation Report */}
-<h2 style={{ marginTop: '35px' }}>
-  Order Cancellation Report
-</h2>
+      <h2 style={{ marginTop: '35px' }}>
+        Order Cancellation Report
+      </h2>
 
-<div style={statsGridStyle}>
-  <div style={cardStyle}>
-    <h3>Total Cancelled Orders</h3>
-    <h1 style={{ color: '#dc2626' }}>
-      {totalCancelledOrders}
-    </h1>
-  </div>
-</div>
+      <div style={statsGridStyle}>
+        <div style={cardStyle}>
+          <h3>Total Cancelled Orders</h3>
+          <h1 style={{ color: '#dc2626' }}>
+            {totalCancelledOrders}
+          </h1>
+        </div>
+      </div>
 
-{cancelledOrders.length === 0 ? (
-  <p>No cancelled orders available.</p>
-) : (
-  <div style={{ overflowX: 'auto' }}>
-    <table style={tableStyle}>
-      <thead>
-        <tr>
-          <th>Order ID</th>
-          <th>Table Number</th>
-          <th>Cancelled Items</th>
-          <th>Total Amount</th>
-          <th>Cancellation Status</th>
-          <th>Order Date & Time</th>
-        </tr>
-      </thead>
+      {cancelledOrders.length === 0 ? (
+        <p>No cancelled orders available.</p>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Table Number</th>
+                <th>Cancelled Items</th>
+                <th>Total Amount</th>
+                <th>Cancellation Status</th>
+                <th>Cancellation Date &amp; Time</th>
+              </tr>
+            </thead>
 
-      <tbody>
-        {cancelledOrders.map((order) => (
-          <tr key={order._id}>
-            <td>{order._id}</td>
-            <td>{order.tableNumber}</td>
-            <td>
-              {(order.items || []).map((item, index) => (
-                <div key={index}>
-                  {item.name} × {item.quantity}
-                </div>
+            <tbody>
+              {cancelledOrders.map((order) => (
+                <tr key={order._id}>
+                  <td>{order._id}</td>
+                  <td>{order.tableNumber}</td>
+                  <td>
+                    {(order.items || []).map((item, index) => (
+                      <div key={index}>
+                        {item.name} × {item.quantity}
+                      </div>
+                    ))}
+                  </td>
+                  <td>₹{order.totalAmount}</td>
+                  <td style={{ color: '#dc2626', fontWeight: 'bold' }}>
+                    Cancelled
+                  </td>
+                  <td>
+                    {order.cancelledAt
+                      ? new Date(order.cancelledAt).toLocaleString('en-IN')
+                      : 'Not Available'}
+                  </td>
+                </tr>
               ))}
-            </td>
-            <td>₹{order.totalAmount}</td>
-            <td style={{ color: '#dc2626', fontWeight: 'bold' }}>
-              Cancelled
-            </td>
-            <td>
-              {order.updatedAt
-                ? new Date(order.updatedAt).toLocaleString('en-IN')
-                : 'Not Available'}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-)}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {/* All Customer Orders */}
       <h2 style={{ marginTop: '35px' }}>All Customer Orders</h2>
