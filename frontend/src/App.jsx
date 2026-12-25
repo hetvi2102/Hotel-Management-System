@@ -1,4 +1,3 @@
-
 import AdminLogin from './AdminLogin';
 import Kitchen from './Kitchen';
 import Admin from './Admin';
@@ -19,6 +18,8 @@ function App() {
   const [orderId, setOrderId] = useState(null);
   const [placedOrderTotal, setPlacedOrderTotal] = useState(0);
   const [orderStatus, setOrderStatus] = useState('');
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [cancelMessage, setCancelMessage] = useState('');
   const [orderMessage, setOrderMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [inventory, setInventory] = useState([]);
@@ -135,6 +136,56 @@ function App() {
       window.removeEventListener('online', checkOrderStatus);
     };
   }, [orderId, checkOrderStatus]);
+  async function cancelMyOrder() {
+  if (!orderId || cancelLoading) return;
+
+  const confirmed = window.confirm(
+    'Are you sure you want to cancel this order?'
+  );
+
+  if (!confirmed) return;
+
+  setCancelLoading(true);
+  setCancelMessage('');
+
+  try {
+    const response = await fetch(
+      apiUrl(`/api/orders/${encodeURIComponent(orderId)}/cancel`),
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          source: 'customer'
+        })
+      }
+    );
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(
+        data?.message || 'Order cancellation failed'
+      );
+    }
+
+    setOrderStatus('Cancelled');
+    setBillStatus('Cancelled');
+    setCancelMessage('Your order has been cancelled successfully.');
+
+    await checkOrderStatus();
+
+  } catch (error) {
+    setCancelMessage(
+      error.message || 'Could not cancel order'
+    );
+    await checkOrderStatus();
+
+  } finally {
+    setCancelLoading(false);
+  }
+}
 
   // Check Bill Status
   useEffect(() => {
@@ -612,6 +663,23 @@ function App() {
             <h3>
               Status: {orderStatus || 'Checking...'}
             </h3>
+            {orderStatus === 'New Order' && (
+  <button
+    className="confirm-button"
+    onClick={cancelMyOrder}
+    disabled={cancelLoading}
+  >
+    {cancelLoading ? 'Cancelling Order...' : 'Cancel Order'}
+  </button>
+)}
+
+{cancelMessage && (
+  <h3>{cancelMessage}</h3>
+)}
+
+{orderStatus === 'Cancelled' && (
+  <h3>Your order has been cancelled.</h3>
+)}
 
             {orderStatus === 'Ready' && (
               <h2>
