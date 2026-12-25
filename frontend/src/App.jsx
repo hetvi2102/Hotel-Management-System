@@ -811,11 +811,119 @@ function App() {
                   </p>
 
                   <button
-                    className="confirm-button no-print"
-                    onClick={() => window.print()}
-                  >
-                    Print / Download Bill
-                  </button>
+  className="confirm-button no-print"
+  onClick={() => {
+    const bill = document.getElementById('customer-bill');
+
+    if (!bill) {
+      alert('Bill not found');
+      return;
+    }
+
+    const printWindow = window.open('', '_blank');
+
+    if (!printWindow) {
+      alert('Please allow pop-ups to print the bill.');
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Restaurant Bill</title>
+          <style>
+            @page {
+              size: A4 portrait;
+              margin: 10mm;
+            }
+
+            * {
+              box-sizing: border-box;
+            }
+
+            body {
+              font-family: Arial, sans-serif;
+              color: #222;
+              margin: 0;
+              padding: 0;
+              font-size: 12px;
+            }
+
+            .bill-details {
+              width: 100%;
+              max-width: 700px;
+              margin: auto;
+              padding: 15px;
+              background: white;
+            }
+
+            .bill-header {
+              text-align: center;
+              margin-bottom: 15px;
+            }
+
+            .bill-header h1 {
+              font-size: 22px;
+            }
+
+            .bill-info {
+              line-height: 1.6;
+              margin: 12px 0;
+            }
+
+            .bill-table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 12px 0;
+            }
+
+            .bill-table th,
+            .bill-table td {
+              border: 1px solid #ddd;
+              padding: 8px;
+              text-align: center;
+            }
+
+            .bill-table th {
+              background: #1d3557;
+              color: white;
+            }
+
+            .bill-total {
+              text-align: right;
+              line-height: 1.6;
+            }
+
+            .bill-payment {
+              margin-top: 12px;
+              padding: 10px;
+              background: #f7f7f7;
+            }
+
+            .bill-thankyou {
+              text-align: center;
+              margin-top: 20px;
+              font-weight: bold;
+            }
+          </style>
+        </head>
+        <body>
+          ${bill.outerHTML}
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+
+setTimeout(() => {
+  printWindow.focus();
+  printWindow.print();
+}, 500);
+  }}
+>
+  Print / Download Bill
+</button>
                 </div>
               )}
             </div>
