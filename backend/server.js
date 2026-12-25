@@ -653,6 +653,12 @@ apiRouter.post('/bill-requests', async (req, res) => {
     if (!order) {
       return res.status(404).json({ message: 'Order not found' });
     }
+    // Do not allow bill request for cancelled orders
+if (order.status === 'Cancelled') {
+  return res.status(400).json({
+    message: 'Cannot request a bill for a cancelled order'
+  });
+}
 
     const bill = await BillRequest.create({
       orderId: String(order._id),
