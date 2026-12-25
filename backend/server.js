@@ -77,7 +77,11 @@ const orderSchema = new mongoose.Schema({
     type: String,
     enum: ['New Order', 'Preparing', 'Ready', 'Cancelled'],
     default: 'New Order'
-  }
+  },
+  cancelledAt: {
+    type: Date,
+    default: null
+  },
 }, { timestamps: true });
 
 // Bill Schema
@@ -573,8 +577,12 @@ if (source === 'customer' && order.status !== 'New Order') {
       }
 
       // Cancel order
-      order.status = 'Cancelled';
-      await order.save({ session });
+      order.set({
+  status: 'Cancelled',
+  cancelledAt: new Date()
+});
+
+await order.save({ session });
 
       // Save stock restoration history
       if (historyRecords.length > 0) {
