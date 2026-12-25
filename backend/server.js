@@ -485,6 +485,7 @@ apiRouter.get('/orders/:id', async (req, res) => {
 });
 // Cancel Order and Restore Stock
 apiRouter.post('/orders/:id/cancel', async (req, res) => {
+  const source = req.body?.source || 'admin';
   const session = await mongoose.startSession();
 
   try {
@@ -500,6 +501,12 @@ apiRouter.post('/orders/:id/cancel', async (req, res) => {
       if (order.status === 'Cancelled') {
         throw new Error('This order is already cancelled');
       }
+      // Customer can cancel only New Order
+if (source === 'customer' && order.status !== 'New Order') {
+  throw new Error(
+    'You can cancel your order only before the kitchen starts preparing it.'
+  );
+}
 
       const billRequest = await BillRequest.findOne({
         orderId: order._id.toString()
