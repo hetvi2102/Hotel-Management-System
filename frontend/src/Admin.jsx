@@ -87,6 +87,40 @@ function Admin({ onLogout }) {
       alert(error.message || 'Could not update bill status');
     }
   }
+  // Cancel Order and Restore Stock
+async function cancelOrder(orderId) {
+  const confirmed = window.confirm(
+    'Are you sure you want to cancel this order? Stock will be restored.'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(
+      apiUrl(`/api/orders/${encodeURIComponent(orderId)}/cancel`),
+      {
+        method: 'POST'
+      }
+    );
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Order cancellation failed');
+    }
+
+    alert('Order cancelled and stock restored successfully!');
+
+    await Promise.all([
+      refreshDashboard(),
+      fetchInventory(),
+      fetchInventoryHistory()
+    ]);
+
+  } catch (error) {
+    alert(error.message || 'Could not cancel order');
+  }
+}
   async function fetchInventory() {
   const response = await fetch(apiUrl('/api/inventory'), {
     cache: 'no-store'
@@ -767,6 +801,7 @@ async function updateInventoryItem(item) {
                 <th>Items</th>
                 <th>Total</th>
                 <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -783,6 +818,22 @@ async function updateInventoryItem(item) {
                   </td>
                   <td>₹{order.totalAmount}</td>
                   <td>{order.status}</td>
+                  <td>
+  {order.status !== 'Cancelled' ? (
+    <button
+      onClick={() => cancelOrder(order._id)}
+      style={{
+        ...buttonStyle,
+        background: '#dc2626',
+        color: 'white'
+      }}
+    >
+      Cancel Order
+    </button>
+  ) : (
+    <strong style={{ color: '#dc2626' }}>Cancelled</strong>
+  )}
+</td>
                 </tr>
               ))}
             </tbody>
