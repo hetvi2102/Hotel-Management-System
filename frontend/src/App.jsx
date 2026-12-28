@@ -24,6 +24,7 @@ function App() {
   const [inventory, setInventory] = useState([]);
   const [inventoryLoaded, setInventoryLoaded] = useState(false);
   const [customerMenuData, setCustomerMenuData] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
   const [billRequested, setBillRequested] = useState(false);
   const [billMessage, setBillMessage] = useState('');
   const [billLoading, setBillLoading] = useState(false);
@@ -411,6 +412,12 @@ useEffect(() => {
     (total, item) => total + item.price * item.quantity,
     0
   );
+  const filteredMenuData = customerMenuData.map((category) => ({
+  ...category,
+  items: category.items.filter((item) =>
+    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  )
+})).filter((category) => category.items.length > 0);
 
   // Confirm Order
   async function confirmOrder() {
@@ -535,12 +542,32 @@ useEffect(() => {
       <p className="table-number">
         Table Number: {tableNumber}
       </p>
+      {/* Menu Search */}
+<div style={{ margin: '20px auto', maxWidth: '500px' }}>
+  <input
+    type="text"
+    placeholder="Search food items..."
+    value={searchQuery}
+    onChange={(e) => setSearchQuery(e.target.value)}
+    style={{
+      width: '100%',
+      padding: '12px',
+      border: '1px solid #ccc',
+      borderRadius: '8px'
+    }}
+  />
+</div>
+{searchQuery.trim() && filteredMenuData.length === 0 && (
+  <p style={{ textAlign: 'center', margin: '20px' }}>
+    No food items found.
+  </p>
+)}
 
       {/* Menu */}
-      {customerMenuData.map((category, index) => {
+      {filteredMenuData.map((category, index) => {
         const showMainHeading =
           index === 0 ||
-          customerMenuData[index - 1].mainCategory !== category.mainCategory;
+          filteredMenuData[index - 1].mainCategory !== category.mainCategory;
 
         return (
           <div key={category.category}>
