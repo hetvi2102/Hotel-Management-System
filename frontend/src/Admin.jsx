@@ -33,6 +33,7 @@ function Admin({ onLogout }) {
   const [menuMainCategory, setMenuMainCategory] = useState('');
   const [menuCategory, setMenuCategory] = useState('');
   const [menuPrice, setMenuPrice] = useState('');
+  const [menuDescription, setMenuDescription] = useState('');
   const [menuImageUrl, setMenuImageUrl] = useState('');
   const [editingMenuId, setEditingMenuId] = useState(null);
   const [inventoryHistory, setInventoryHistory] = useState([]);
