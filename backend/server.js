@@ -163,6 +163,40 @@ const inventoryHistorySchema = new mongoose.Schema({
   }
 }, { timestamps: true });
 
+// Menu Item Schema
+const menuItemSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  mainCategory: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  category: {
+    type: String,
+    required: true,
+    trim: true
+  },
+  price: {
+    type: Number,
+    required: true,
+    min: 0
+  },
+  description: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  isActive: {
+    type: Boolean,
+    default: true
+  }
+}, { timestamps: true });
+
 // Models
 const Order = mongoose.model('Order', orderSchema);
 const BillRequest = mongoose.model('BillRequest', billSchema);
@@ -171,6 +205,165 @@ const InventoryHistory = mongoose.model(
   'InventoryHistory',
   inventoryHistorySchema
 );
+const MenuItem = mongoose.model('MenuItem', menuItemSchema);
+// Get Active Menu Items
+apiRouter.get('/menu', async (req, res) => {
+  try {
+    const menuItems = await MenuItem.find({ isActive: true });
+    res.json(menuItems);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+// Initialize Menu Items
+apiRouter.post('/menu/initialize', async (req, res) => {
+  try {
+    const items = req.body?.items;
+
+    if (!Array.isArray(items)) {
+      return res.status(400).json({
+        message: 'Items must be an array'
+      });
+    }
+
+    const operations = items
+      .filter((item) =>
+        item?.name &&
+        item?.mainCategory &&
+        item?.category &&
+        Number.isFinite(Number(item.price))
+      )
+      .map((item) => ({
+        updateOne: {
+          filter: { name: item.name.trim() },
+          update: {
+            $setOnInsert: {
+              name: item.name.trim(),
+              mainCategory: item.mainCategory,
+              category: item.category,
+              price: Number(item.price),
+              description: item.description || '',
+              isActive: true
+            }
+          },
+          upsert: true
+        }
+      }));
+
+    if (operations.length > 0) {
+      await MenuItem.bulkWrite(operations);
+    }
+
+    const menuItems = await MenuItem.find({ isActive: true });
+    res.json(menuItems);
+  } catch (error) {
+    console.error('Initialize Menu Error:', error.message);
+    res.status(500).json({ message: error.message });
+  }
+});
+// Add New Menu Item
+apiRouter.post('/menu', async (req, res) => {
+  try {
+    const {
+      name,
+      mainCategory,
+      category,
+      price,
+      description
+    } = req.body;
+
+    if (!name || !mainCategory || !category || price === undefined) {
+      return res.status(400).json({
+        message: 'Please fill all required fields'
+      });
+    }
+
+    const existingItem = await MenuItem.findOne({
+      name: name.trim(),
+      isActive: true
+    });
+
+    if (existingItem) {
+      return res.status(400).json({
+        message: 'Food item already exists'
+      });
+    }
+
+    const newItem = await MenuItem.create({
+      name: name.trim(),
+      mainCategory,
+      category,
+      price: Number(price),
+      description: description || '',
+      isActive: true
+    });
+
+    await Inventory.findOneAndUpdate(
+      { name: newItem.name },
+      {
+        $setOnInsert: {
+          name: newItem.name,
+          stock: 20,
+          lowStockLimit: 5
+        }
+      },
+      { upsert: true, new: true }
+    );
+
+    res.status(201).json(newItem);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+// Edit Menu Item
+app.put('/api/menu/:id', async (req, res) => {
+  try {
+    const { mainCategory, category, price, description } = req.body;
+
+    const updatedItem = await MenuItem.findByIdAndUpdate(
+      req.params.id,
+      {
+        mainCategory,
+        category,
+        price: Number(price),
+        description: description || ''
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedItem) {
+      return res.status(404).json({
+        message: 'Food item not found'
+      });
+    }
+
+    res.json(updatedItem);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+// Delete Menu Item (Soft Delete)
+app.delete('/api/menu/:id', async (req, res) => {
+  try {
+    const deletedItem = await MenuItem.findByIdAndUpdate(
+      req.params.id,
+      { isActive: false },
+      { new: true }
+    );
+
+    if (!deletedItem) {
+      return res.status(404).json({
+        message: 'Food item not found'
+      });
+    }
+
+    res.json({
+      message: 'Food item deleted successfully'
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
 
 // Health Check Endpoint
 apiRouter.get('/health', (req, res) => {
@@ -299,6 +492,69 @@ apiRouter.put('/inventory/:id', async (req, res) => {
   } catch (error) {
     console.error('Update Inventory Error:', error.message);
     res.status(500).json({ message: 'Failed to update inventory' });
+  }
+});
+// Update Menu Item
+apiRouter.put('/menu/:id', async (req, res) => {
+  try {
+    const { mainCategory, category, price, description } = req.body;
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid menu item ID' });
+    }
+
+    if (
+      !mainCategory ||
+      !category ||
+      price === undefined ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
+      return res.status(400).json({
+        message: 'Please provide valid menu item details'
+      });
+    }
+
+    const item = await MenuItem.findByIdAndUpdate(
+      req.params.id,
+      {
+        mainCategory,
+        category,
+        price: Number(price),
+        description: description || ''
+      },
+      { returnDocument: 'after', runValidators: true }
+    );
+
+    if (!item) {
+      return res.status(404).json({ message: 'Menu item not found' });
+    }
+
+    res.json(item);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+// Delete Menu Item
+apiRouter.delete('/menu/:id', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid menu item ID' });
+    }
+
+    const item = await MenuItem.findByIdAndUpdate(
+      req.params.id,
+      { isActive: false },
+      { returnDocument: 'after' }
+    );
+
+    if (!item) {
+      return res.status(404).json({ message: 'Menu item not found' });
+    }
+
+    res.json({ message: 'Menu item deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 });
 
