@@ -618,7 +618,21 @@ useEffect(() => {
                           ? `Available Stock: ${availableStock}`
                           : 'Out of Stock'}
                       </p>
-
+                      {item.imageUrl && (
+  <img
+    src={item.imageUrl}
+    alt={item.name}
+    style={{
+      width: '100%',
+      maxWidth: '250px',
+      height: '180px',
+      objectFit: 'cover',
+      borderRadius: '10px',
+      marginBottom: '10px'
+    }}
+  />
+)}
+                       
                       <button
                         onClick={() => addToCart(item)}
                         disabled={

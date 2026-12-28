@@ -33,7 +33,7 @@ function Admin({ onLogout }) {
   const [menuMainCategory, setMenuMainCategory] = useState('');
   const [menuCategory, setMenuCategory] = useState('');
   const [menuPrice, setMenuPrice] = useState('');
-  const [menuDescription, setMenuDescription] = useState('');
+  const [menuImageUrl, setMenuImageUrl] = useState('');
   const [editingMenuId, setEditingMenuId] = useState(null);
   const [inventoryHistory, setInventoryHistory] = useState([]);
   const [historyError, setHistoryError] = useState('');
@@ -322,12 +322,13 @@ async function handleMenuSubmit(event) {
   }
 
   const item = {
-    name: menuName.trim(),
-    mainCategory: menuMainCategory.trim(),
-    category: menuCategory.trim(),
-    price: Number(menuPrice),
-    description: menuDescription.trim()
-  };
+  name: menuName.trim(),
+  mainCategory: menuMainCategory.trim(),
+  category: menuCategory.trim(),
+  price: Number(menuPrice),
+  description: menuDescription.trim(),
+  imageUrl: menuImageUrl.trim()
+};
 
   if (editingMenuId) {
     await updateMenuItem(editingMenuId, item);
@@ -340,6 +341,7 @@ async function handleMenuSubmit(event) {
   setMenuCategory('');
   setMenuPrice('');
   setMenuDescription('');
+  setMenuImageUrl('');
   setEditingMenuId(null);
 }
 // Load Food Item for Editing
@@ -350,6 +352,7 @@ function handleEditMenuItem(item) {
   setMenuCategory(item.category);
   setMenuPrice(String(item.price));
   setMenuDescription(item.description || '');
+  setMenuImageUrl(item.imageUrl || '');
 
   window.scrollTo({
     top: 0,
@@ -1244,6 +1247,12 @@ const totalCancelledOrders = cancelledOrders.length;
       value={menuDescription}
       onChange={(e) => setMenuDescription(e.target.value)}
     />
+    <input
+  type="text"
+  placeholder="Food Image URL"
+  value={menuImageUrl}
+  onChange={(e) => setMenuImageUrl(e.target.value)}
+/>
 
     <button type="submit">
       {editingMenuId ? 'Update Food Item' : 'Add Food Item'}
@@ -1259,6 +1268,7 @@ const totalCancelledOrders = cancelledOrders.length;
           setMenuCategory('');
           setMenuPrice('');
           setMenuDescription('');
+          setMenuImageUrl('');
         }}
       >
         Cancel Edit
@@ -1282,6 +1292,7 @@ const totalCancelledOrders = cancelledOrders.length;
           <th>Category</th>
           <th>Price</th>
           <th>Description</th>
+          <th>Image</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -1294,6 +1305,18 @@ const totalCancelledOrders = cancelledOrders.length;
             <td>{item.category}</td>
             <td>₹{item.price}</td>
             <td>{item.description}</td>
+            <td>
+  {item.imageUrl ? (
+    <img
+      src={item.imageUrl}
+      alt={item.name}
+      style={{ width: '70px', height: '60px', objectFit: 'cover' }}
+    />
+  ) : (
+    'No Image'
+  )}
+</td>
+            
             <td>
               <button
                 type="button"

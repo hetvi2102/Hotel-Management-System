@@ -191,6 +191,7 @@ const menuItemSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  imageUrl: { type: String, default: '' },
   isActive: {
     type: Boolean,
     default: true
@@ -265,12 +266,13 @@ apiRouter.post('/menu/initialize', async (req, res) => {
 apiRouter.post('/menu', async (req, res) => {
   try {
     const {
-      name,
-      mainCategory,
-      category,
-      price,
-      description
-    } = req.body;
+  name,
+  mainCategory,
+  category,
+  price,
+  description,
+  imageUrl
+} = req.body;
 
     if (!name || !mainCategory || !category || price === undefined) {
       return res.status(400).json({
@@ -295,6 +297,7 @@ apiRouter.post('/menu', async (req, res) => {
       category,
       price: Number(price),
       description: description || '',
+      imageUrl: imageUrl || '',
       isActive: true
     });
 
@@ -497,7 +500,7 @@ apiRouter.put('/inventory/:id', async (req, res) => {
 // Update Menu Item
 apiRouter.put('/menu/:id', async (req, res) => {
   try {
-    const { mainCategory, category, price, description } = req.body;
+    const { mainCategory, category, price, description, imageUrl } = req.body;
 
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(400).json({ message: 'Invalid menu item ID' });
@@ -522,6 +525,7 @@ apiRouter.put('/menu/:id', async (req, res) => {
         category,
         price: Number(price),
         description: description || ''
+        imageUrl: imageUrl || ''
       },
       { returnDocument: 'after', runValidators: true }
     );
