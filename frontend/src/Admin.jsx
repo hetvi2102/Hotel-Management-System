@@ -26,6 +26,15 @@ function Admin({ onLogout }) {
   // Selected bill for viewing and printing
   const [selectedBillId, setSelectedBillId] = useState(null);
   const [inventory, setInventory] = useState([]);
+  const [menuItems, setMenuItems] = useState([]);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuError, setMenuError] = useState('');
+  const [menuName, setMenuName] = useState('');
+  const [menuMainCategory, setMenuMainCategory] = useState('');
+  const [menuCategory, setMenuCategory] = useState('');
+  const [menuPrice, setMenuPrice] = useState('');
+  const [menuDescription, setMenuDescription] = useState('');
+  const [editingMenuId, setEditingMenuId] = useState(null);
   const [inventoryHistory, setInventoryHistory] = useState([]);
   const [historyError, setHistoryError] = useState('');
   const [inventoryLoading, setInventoryLoading] = useState(false);
@@ -165,7 +174,188 @@ const fetchInventoryHistory = async () => {
     setHistoryError('Unable to load stock history');
   }
 };
+// Fetch Menu Items
+async function fetchMenuItems() {
+  setMenuLoading(true);
+  setMenuError('');
 
+  try {
+    const response = await fetch(apiUrl('/api/menu'), {
+      cache: 'no-store'
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok || !Array.isArray(data)) {
+      throw new Error(data?.message || 'Could not load menu items');
+    }
+
+    setMenuItems(data);
+  } catch (error) {
+    setMenuError(error.message || 'Could not load menu items');
+  } finally {
+    setMenuLoading(false);
+  }
+}
+// Initialize Menu Items
+async function initializeMenuItems() {
+  try {
+    const items = menuData.flatMap((group) =>
+      group.items.map((item) => ({
+        name: item.name,
+        mainCategory: group.mainCategory,
+        category: group.category,
+        price: Number(item.price),
+        description: item.description || ''
+      }))
+    );
+
+    const response = await fetch(apiUrl('/api/menu/initialize'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ items })
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok || !Array.isArray(data)) {
+      throw new Error(data?.message || 'Could not initialize menu items');
+    }
+
+    setMenuItems(data);
+  } catch (error) {
+    setMenuError(error.message || 'Could not initialize menu items');
+  }
+}
+// Add New Food Item
+async function addMenuItem(item) {
+  try {
+    const response = await fetch(apiUrl('/api/menu'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(item)
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Could not add food item');
+    }
+
+    await Promise.all([
+      fetchMenuItems(),
+      fetchInventory()
+    ]);
+
+    alert('Food item added successfully!');
+  } catch (error) {
+    alert(error.message || 'Could not add food item');
+  }
+}
+// Update Food Item
+async function updateMenuItem(id, item) {
+  try {
+    const response = await fetch(apiUrl(`/api/menu/${id}`), {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(item)
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Could not update food item');
+    }
+
+    await fetchMenuItems();
+
+    alert('Food item updated successfully!');
+  } catch (error) {
+    alert(error.message || 'Could not update food item');
+  }
+}
+// Delete Food Item
+async function deleteMenuItem(id) {
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this food item?'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    const response = await fetch(apiUrl(`/api/menu/${id}`), {
+      method: 'DELETE'
+    });
+
+    const data = await parseJsonSafely(response);
+
+    if (!response.ok) {
+      throw new Error(data?.message || 'Could not delete food item');
+    }
+
+    await fetchMenuItems();
+
+    alert('Food item deleted successfully!');
+  } catch (error) {
+    alert(error.message || 'Could not delete food item');
+  }
+}
+// Save Menu Item
+async function handleMenuSubmit(event) {
+  event.preventDefault();
+
+  if (
+    !menuName.trim() ||
+    !menuMainCategory.trim() ||
+    !menuCategory.trim() ||
+    menuPrice === '' ||
+    Number(menuPrice) < 0
+  ) {
+    alert('Please fill all required fields correctly.');
+    return;
+  }
+
+  const item = {
+    name: menuName.trim(),
+    mainCategory: menuMainCategory.trim(),
+    category: menuCategory.trim(),
+    price: Number(menuPrice),
+    description: menuDescription.trim()
+  };
+
+  if (editingMenuId) {
+    await updateMenuItem(editingMenuId, item);
+  } else {
+    await addMenuItem(item);
+  }
+
+  setMenuName('');
+  setMenuMainCategory('');
+  setMenuCategory('');
+  setMenuPrice('');
+  setMenuDescription('');
+  setEditingMenuId(null);
+}
+// Load Food Item for Editing
+function handleEditMenuItem(item) {
+  setEditingMenuId(item._id);
+  setMenuName(item.name);
+  setMenuMainCategory(item.mainCategory);
+  setMenuCategory(item.category);
+  setMenuPrice(String(item.price));
+  setMenuDescription(item.description || '');
+
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth'
+  });
+}
 async function initializeInventory() {
   setInventoryLoading(true);
   setInventoryError('');
@@ -271,7 +461,8 @@ async function updateInventoryItem(item) {
   }
   useEffect(() => {
   initializeInventory();
-  fetchInventoryHistory();
+fetchInventoryHistory();
+initializeMenuItems();
 
   const historyInterval = setInterval(() => {
     fetchInventoryHistory();
@@ -1008,7 +1199,122 @@ const totalCancelledOrders = cancelledOrders.length;
           </table>
         </div>
       )}
-      
+      {/* Menu Management */}
+<div className="admin-section">
+  <h2>Menu Management</h2>
+
+  <form onSubmit={handleMenuSubmit}>
+    <input
+      type="text"
+      placeholder="Food Name"
+      value={menuName}
+      onChange={(e) => setMenuName(e.target.value)}
+      disabled={Boolean(editingMenuId)}
+      required
+    />
+
+    <input
+      type="text"
+      placeholder="Main Category"
+      value={menuMainCategory}
+      onChange={(e) => setMenuMainCategory(e.target.value)}
+      required
+    />
+
+    <input
+      type="text"
+      placeholder="Category"
+      value={menuCategory}
+      onChange={(e) => setMenuCategory(e.target.value)}
+      required
+    />
+
+    <input
+      type="number"
+      placeholder="Price"
+      min="0"
+      step="0.01"
+      value={menuPrice}
+      onChange={(e) => setMenuPrice(e.target.value)}
+      required
+    />
+
+    <textarea
+      placeholder="Food Description"
+      value={menuDescription}
+      onChange={(e) => setMenuDescription(e.target.value)}
+    />
+
+    <button type="submit">
+      {editingMenuId ? 'Update Food Item' : 'Add Food Item'}
+    </button>
+
+    {editingMenuId && (
+      <button
+        type="button"
+        onClick={() => {
+          setEditingMenuId(null);
+          setMenuName('');
+          setMenuMainCategory('');
+          setMenuCategory('');
+          setMenuPrice('');
+          setMenuDescription('');
+        }}
+      >
+        Cancel Edit
+      </button>
+    )}
+  </form>
+
+  {menuLoading && <p>Loading menu items...</p>}
+  {menuError && <p>{menuError}</p>}
+
+  <h3>Food Items</h3>
+
+  {menuItems.length === 0 && !menuLoading ? (
+    <p>No menu items found.</p>
+  ) : (
+    <table>
+      <thead>
+        <tr>
+          <th>Food Name</th>
+          <th>Main Category</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Description</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {menuItems.map((item) => (
+          <tr key={item._id}>
+            <td>{item.name}</td>
+            <td>{item.mainCategory}</td>
+            <td>{item.category}</td>
+            <td>₹{item.price}</td>
+            <td>{item.description}</td>
+            <td>
+              <button
+                type="button"
+                onClick={() => handleEditMenuItem(item)}
+              >
+                Edit
+              </button>
+
+              <button
+                type="button"
+                onClick={() => deleteMenuItem(item._id)}
+              >
+                Delete
+              </button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</div>
       {/* Inventory / Stock Management */}
 <h2 style={{ marginTop: '35px' }}>Inventory / Stock Management</h2>
 
