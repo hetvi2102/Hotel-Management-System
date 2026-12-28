@@ -3,7 +3,6 @@ import Kitchen from './Kitchen';
 import Admin from './Admin';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import './App.css';
-import menuData from './menuData';
 import { QRCodeSVG } from 'qrcode.react';
 import {
   apiUrl,
@@ -24,7 +23,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [inventory, setInventory] = useState([]);
   const [inventoryLoaded, setInventoryLoaded] = useState(false);
-
+  const [customerMenuData, setCustomerMenuData] = useState([]);
   const [billRequested, setBillRequested] = useState(false);
   const [billMessage, setBillMessage] = useState('');
   const [billLoading, setBillLoading] = useState(false);
@@ -75,6 +74,58 @@ function App() {
       clearInterval(interval);
     };
   }, []);
+  // Fetch Customer Menu
+useEffect(() => {
+  let active = true;
+
+  async function fetchMenu() {
+    try {
+      const response = await fetch(
+        apiUrl('/api/menu'),
+        { cache: 'no-store' }
+      );
+
+      const data = await parseJsonSafely(response);
+
+      if (response.ok && Array.isArray(data) && active) {
+        const groupedMenu = [];
+
+        data.forEach((item) => {
+          let categoryGroup = groupedMenu.find(
+            (group) =>
+              group.mainCategory === item.mainCategory &&
+              group.category === item.category
+          );
+
+          if (!categoryGroup) {
+            categoryGroup = {
+              mainCategory: item.mainCategory,
+              category: item.category,
+              items: []
+            };
+
+            groupedMenu.push(categoryGroup);
+          }
+
+          categoryGroup.items.push(item);
+        });
+
+        setCustomerMenuData(groupedMenu);
+      }
+    } catch (error) {
+      console.log('Customer Menu Fetch Error:', error);
+    }
+  }
+
+  fetchMenu();
+
+  const interval = setInterval(fetchMenu, 5000);
+
+  return () => {
+    active = false;
+    clearInterval(interval);
+  };
+}, []);
 
   // Get Available Stock
   function getAvailableStock(itemName) {
@@ -485,13 +536,11 @@ function App() {
         Table Number: {tableNumber}
       </p>
 
-      
-
       {/* Menu */}
-      {menuData.map((category, index) => {
+      {customerMenuData.map((category, index) => {
         const showMainHeading =
           index === 0 ||
-          menuData[index - 1].mainCategory !== category.mainCategory;
+          customerMenuData[index - 1].mainCategory !== category.mainCategory;
 
         return (
           <div key={category.category}>
