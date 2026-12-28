@@ -1,3 +1,4 @@
+
 const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
@@ -13,7 +14,7 @@ const apiRouter = express.Router();
 const frontendDistPath = path.join(__dirname, '../frontend/dist');
 const frontendIndexPath = path.join(frontendDistPath, 'index.html');
 
-// CORS configuration
+// CORS Configuration
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
@@ -41,7 +42,7 @@ const corsOptionsDelegate = (req, callback) => {
 
   callback(null, {
     origin: isAllowed,
-    methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
   });
 };
@@ -49,7 +50,7 @@ const corsOptionsDelegate = (req, callback) => {
 app.use(cors(corsOptionsDelegate));
 app.use(express.json({ limit: '1mb' }));
 
-// Prevent API response caching
+// Prevent API Response Caching
 apiRouter.use((req, res, next) => {
   res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.set('Pragma', 'no-cache');
@@ -81,7 +82,7 @@ const orderSchema = new mongoose.Schema({
   cancelledAt: {
     type: Date,
     default: null
-  },
+  }
 }, { timestamps: true });
 
 // Bill Schema
@@ -138,11 +139,11 @@ const inventoryHistorySchema = new mongoose.Schema({
   action: {
     type: String,
     enum: [
-  'Stock Added',
-  'Stock Deducted',
-  'Stock Updated',
-  'Stock Restored'
-],
+      'Stock Added',
+      'Stock Deducted',
+      'Stock Updated',
+      'Stock Restored'
+    ],
     required: true
   },
   previousStock: {
@@ -191,7 +192,10 @@ const menuItemSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
-  imageUrl: { type: String, default: '' },
+  imageUrl: {
+    type: String,
+    default: ''
+  },
   isActive: {
     type: Boolean,
     default: true
@@ -207,6 +211,11 @@ const InventoryHistory = mongoose.model(
   inventoryHistorySchema
 );
 const MenuItem = mongoose.model('MenuItem', menuItemSchema);
+
+// ==========================================
+// MENU MANAGEMENT
+// ==========================================
+
 // Get Active Menu Items
 apiRouter.get('/menu', async (req, res) => {
   try {
@@ -216,6 +225,7 @@ apiRouter.get('/menu', async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
+
 // Initialize Menu Items
 apiRouter.post('/menu/initialize', async (req, res) => {
   try {
@@ -244,6 +254,7 @@ apiRouter.post('/menu/initialize', async (req, res) => {
               category: item.category,
               price: Number(item.price),
               description: item.description || '',
+              imageUrl: item.imageUrl || '',
               isActive: true
             }
           },
@@ -262,33 +273,66 @@ apiRouter.post('/menu/initialize', async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 });
+
 // Add New Menu Item
 apiRouter.post('/menu', async (req, res) => {
   try {
     const {
-  name,
-  mainCategory,
-  category,
-  price,
-  description,
-  imageUrl
-} = req.body;
+      name,
+      mainCategory,
+      category,
+      price,
+      description,
+      imageUrl
+    } = req.body;
 
-    if (!name || !mainCategory || !category || price === undefined) {
+    if (
+      !name ||
+      !mainCategory ||
+      !category ||
+      price === undefined ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
       return res.status(400).json({
-        message: 'Please fill all required fields'
+        message: 'Please fill all required fields with valid values'
       });
     }
 
     const existingItem = await MenuItem.findOne({
-      name: name.trim(),
-      isActive: true
+      name: name.trim()
     });
 
     if (existingItem) {
-      return res.status(400).json({
-        message: 'Food item already exists'
-      });
+      if (existingItem.isActive) {
+        return res.status(400).json({
+          message: 'Food item already exists'
+        });
+      }
+
+      // Reactivate previously deleted item
+      existingItem.mainCategory = mainCategory;
+      existingItem.category = category;
+      existingItem.price = Number(price);
+      existingItem.description = description || '';
+      existingItem.imageUrl = imageUrl || '';
+      existingItem.isActive = true;
+
+      await existingItem.save();
+
+      await Inventory.findOneAndUpdate(
+        { name: existingItem.name },
+        {
+          $setOnInsert: {
+            name: existingItem.name,
+            stock: 20,
+            lowStockLimit: 5
+          }
+        },
+        { upsert: true, new: true }
+      );
+
+      return res.status(200).json(existingItem);
     }
 
     const newItem = await MenuItem.create({
@@ -315,60 +359,102 @@ apiRouter.post('/menu', async (req, res) => {
 
     res.status(201).json(newItem);
   } catch (error) {
+    console.error('Add Menu Item Error:', error.message);
     res.status(500).json({ message: error.message });
   }
 });
-// Edit Menu Item
-app.put('/api/menu/:id', async (req, res) => {
-  try {
-    const { mainCategory, category, price, description } = req.body;
 
-    const updatedItem = await MenuItem.findByIdAndUpdate(
+// Update Menu Item
+apiRouter.put('/menu/:id', async (req, res) => {
+  try {
+    const {
+      mainCategory,
+      category,
+      price,
+      description,
+      imageUrl
+    } = req.body;
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: 'Invalid menu item ID'
+      });
+    }
+
+    if (
+      !mainCategory ||
+      !category ||
+      price === undefined ||
+      !Number.isFinite(Number(price)) ||
+      Number(price) < 0
+    ) {
+      return res.status(400).json({
+        message: 'Please provide valid menu item details'
+      });
+    }
+
+    const item = await MenuItem.findByIdAndUpdate(
       req.params.id,
       {
         mainCategory,
         category,
         price: Number(price),
-        description: description || ''
+        description: description || '',
+        imageUrl: imageUrl || ''
       },
-      { new: true, runValidators: true }
+      {
+        returnDocument: 'after',
+        runValidators: true
+      }
     );
 
-    if (!updatedItem) {
+    if (!item) {
       return res.status(404).json({
-        message: 'Food item not found'
+        message: 'Menu item not found'
       });
     }
 
-    res.json(updatedItem);
+    res.json(item);
   } catch (error) {
+    console.error('Update Menu Item Error:', error.message);
     res.status(500).json({ message: error.message });
   }
 });
+
 // Delete Menu Item (Soft Delete)
-app.delete('/api/menu/:id', async (req, res) => {
+apiRouter.delete('/menu/:id', async (req, res) => {
   try {
-    const deletedItem = await MenuItem.findByIdAndUpdate(
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: 'Invalid menu item ID'
+      });
+    }
+
+    const item = await MenuItem.findByIdAndUpdate(
       req.params.id,
       { isActive: false },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
-    if (!deletedItem) {
+    if (!item) {
       return res.status(404).json({
-        message: 'Food item not found'
+        message: 'Menu item not found'
       });
     }
 
     res.json({
-      message: 'Food item deleted successfully'
+      message: 'Menu item deleted successfully'
     });
   } catch (error) {
+    console.error('Delete Menu Item Error:', error.message);
     res.status(500).json({ message: error.message });
   }
 });
 
-// Health Check Endpoint
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+
 apiRouter.get('/health', (req, res) => {
   const isConnected = mongoose.connection.readyState === 1;
 
@@ -379,6 +465,10 @@ apiRouter.get('/health', (req, res) => {
   });
 });
 
+// ==========================================
+// INVENTORY MANAGEMENT
+// ==========================================
+
 // Get All Inventory Items
 apiRouter.get('/inventory', async (req, res) => {
   try {
@@ -386,7 +476,9 @@ apiRouter.get('/inventory', async (req, res) => {
     res.json(items);
   } catch (error) {
     console.error('Fetch Inventory Error:', error.message);
-    res.status(500).json({ message: 'Failed to load inventory' });
+    res.status(500).json({
+      message: 'Failed to load inventory'
+    });
   }
 });
 
@@ -396,11 +488,15 @@ apiRouter.post('/inventory/initialize', async (req, res) => {
     const items = req.body?.items;
 
     if (!Array.isArray(items)) {
-      return res.status(400).json({ message: 'Items must be an array' });
+      return res.status(400).json({
+        message: 'Items must be an array'
+      });
     }
 
     const operations = items
-      .filter((item) => typeof item?.name === 'string' && item.name.trim())
+      .filter((item) =>
+        typeof item?.name === 'string' && item.name.trim()
+      )
       .map((item) => ({
         updateOne: {
           filter: { name: item.name.trim() },
@@ -423,18 +519,25 @@ apiRouter.post('/inventory/initialize', async (req, res) => {
     res.json(inventory);
   } catch (error) {
     console.error('Initialize Inventory Error:', error.message);
-    res.status(500).json({ message: 'Failed to initialize inventory' });
+    res.status(500).json({
+      message: 'Failed to initialize inventory'
+    });
   }
 });
 
 // Get Inventory Stock History
 apiRouter.get('/inventory-history', async (req, res) => {
   try {
-    const history = await InventoryHistory.find().sort({ createdAt: -1 });
+    const history = await InventoryHistory.find().sort({
+      createdAt: -1
+    });
+
     res.json(history);
   } catch (error) {
     console.error('Fetch Inventory History Error:', error.message);
-    res.status(500).json({ message: 'Failed to load inventory history' });
+    res.status(500).json({
+      message: 'Failed to load inventory history'
+    });
   }
 });
 
@@ -444,7 +547,9 @@ apiRouter.put('/inventory/:id', async (req, res) => {
     const { stock, lowStockLimit } = req.body || {};
 
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid inventory ID' });
+      return res.status(400).json({
+        message: 'Invalid inventory ID'
+      });
     }
 
     if (
@@ -461,7 +566,9 @@ apiRouter.put('/inventory/:id', async (req, res) => {
     const previousItem = await Inventory.findById(req.params.id);
 
     if (!previousItem) {
-      return res.status(404).json({ message: 'Inventory item not found' });
+      return res.status(404).json({
+        message: 'Inventory item not found'
+      });
     }
 
     const previousStock = previousItem.stock;
@@ -469,11 +576,16 @@ apiRouter.put('/inventory/:id', async (req, res) => {
     const item = await Inventory.findByIdAndUpdate(
       req.params.id,
       { stock, lowStockLimit },
-      { returnDocument: 'after', runValidators: true }
+      {
+        returnDocument: 'after',
+        runValidators: true
+      }
     );
 
     if (!item) {
-      return res.status(404).json({ message: 'Inventory item not found' });
+      return res.status(404).json({
+        message: 'Inventory item not found'
+      });
     }
 
     if (stock !== previousStock) {
@@ -494,73 +606,15 @@ apiRouter.put('/inventory/:id', async (req, res) => {
     res.json(item);
   } catch (error) {
     console.error('Update Inventory Error:', error.message);
-    res.status(500).json({ message: 'Failed to update inventory' });
+    res.status(500).json({
+      message: 'Failed to update inventory'
+    });
   }
 });
-// Update Menu Item
-apiRouter.put('/menu/:id', async (req, res) => {
-  try {
-    const { mainCategory, category, price, description, imageUrl } = req.body;
 
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid menu item ID' });
-    }
-
-    if (
-      !mainCategory ||
-      !category ||
-      price === undefined ||
-      !Number.isFinite(Number(price)) ||
-      Number(price) < 0
-    ) {
-      return res.status(400).json({
-        message: 'Please provide valid menu item details'
-      });
-    }
-
-    const item = await MenuItem.findByIdAndUpdate(
-      req.params.id,
-      {
-        mainCategory,
-        category,
-        price: Number(price),
-        description: description || ''
-        imageUrl: imageUrl || ''
-      },
-      { returnDocument: 'after', runValidators: true }
-    );
-
-    if (!item) {
-      return res.status(404).json({ message: 'Menu item not found' });
-    }
-
-    res.json(item);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-// Delete Menu Item
-apiRouter.delete('/menu/:id', async (req, res) => {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid menu item ID' });
-    }
-
-    const item = await MenuItem.findByIdAndUpdate(
-      req.params.id,
-      { isActive: false },
-      { returnDocument: 'after' }
-    );
-
-    if (!item) {
-      return res.status(404).json({ message: 'Menu item not found' });
-    }
-
-    res.json({ message: 'Menu item deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+// ==========================================
+// ORDER MANAGEMENT
+// ==========================================
 
 // Place Order
 apiRouter.post('/orders', async (req, res) => {
@@ -581,6 +635,7 @@ apiRouter.post('/orders', async (req, res) => {
 
   try {
     const rawTable = req.body?.tableNumber;
+
     const tableNumber = typeof rawTable === 'number'
       ? String(rawTable)
       : typeof rawTable === 'string'
@@ -624,7 +679,11 @@ apiRouter.post('/orders', async (req, res) => {
         });
       }
 
-      const cleanItem = { name, price, quantity };
+      const cleanItem = {
+        name,
+        price,
+        quantity
+      };
 
       if (
         typeof item.description === 'string' &&
@@ -686,7 +745,7 @@ apiRouter.post('/orders', async (req, res) => {
       status: 'New Order'
     });
 
-    // Save Stock Deduction History only after order is created
+    // Save Stock Deduction History
     try {
       if (deductedItems.length > 0) {
         await InventoryHistory.insertMany(
@@ -705,7 +764,6 @@ apiRouter.post('/orders', async (req, res) => {
     }
 
     res.status(201).json(order);
-
   } catch (error) {
     await rollbackStock();
 
@@ -717,14 +775,16 @@ apiRouter.post('/orders', async (req, res) => {
   }
 });
 
-// Get All Orders (for Admin & Kitchen dashboards)
+// Get All Orders
 apiRouter.get('/orders', async (req, res) => {
   try {
     const orders = await Order.find().sort({ createdAt: -1 });
     res.json(orders);
   } catch (error) {
     console.error('Fetch Orders Error:', error.message);
-    res.status(500).json({ message: 'Failed to load orders' });
+    res.status(500).json({
+      message: 'Failed to load orders'
+    });
   }
 });
 
@@ -732,27 +792,40 @@ apiRouter.get('/orders', async (req, res) => {
 apiRouter.get('/orders/:id', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid order ID' });
+      return res.status(400).json({
+        message: 'Invalid order ID'
+      });
     }
 
     const order = await Order.findById(req.params.id);
 
     if (!order) {
-      return res.status(404).json({ message: 'Order not found' });
+      return res.status(404).json({
+        message: 'Order not found'
+      });
     }
 
     res.json(order);
   } catch (error) {
     console.error('Fetch Single Order Error:', error.message);
-    res.status(500).json({ message: 'Failed to load order' });
+    res.status(500).json({
+      message: 'Failed to load order'
+    });
   }
 });
+
 // Cancel Order and Restore Stock
 apiRouter.post('/orders/:id/cancel', async (req, res) => {
   const source = req.body?.source || 'admin';
   const session = await mongoose.startSession();
 
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: 'Invalid order ID'
+      });
+    }
+
     let cancelledOrder;
 
     await session.withTransaction(async () => {
@@ -765,12 +838,13 @@ apiRouter.post('/orders/:id/cancel', async (req, res) => {
       if (order.status === 'Cancelled') {
         throw new Error('This order is already cancelled');
       }
+
       // Customer can cancel only New Order
-if (source === 'customer' && order.status !== 'New Order') {
-  throw new Error(
-    'You can cancel your order only before the kitchen starts preparing it.'
-  );
-}
+      if (source === 'customer' && order.status !== 'New Order') {
+        throw new Error(
+          'You can cancel your order only before the kitchen starts preparing it.'
+        );
+      }
 
       const billRequest = await BillRequest.findOne({
         orderId: order._id.toString()
@@ -838,13 +912,13 @@ if (source === 'customer' && order.status !== 'New Order') {
 
       // Cancel order
       order.set({
-  status: 'Cancelled',
-  cancelledAt: new Date()
-});
+        status: 'Cancelled',
+        cancelledAt: new Date()
+      });
 
-await order.save({ session });
+      await order.save({ session });
 
-      // Save stock restoration history
+      // Save Stock Restoration History
       if (historyRecords.length > 0) {
         await InventoryHistory.insertMany(historyRecords, { session });
       }
@@ -856,58 +930,80 @@ await order.save({ session });
       message: 'Order cancelled and stock restored successfully',
       order: cancelledOrder
     });
-
   } catch (error) {
     console.log('Cancel Order Error:', error);
 
     res.status(400).json({
       message: error.message || 'Could not cancel order'
     });
-
   } finally {
     await session.endSession();
   }
 });
+
 // Update Order Status
 apiRouter.put('/orders/:id', async (req, res) => {
   try {
     const { status } = req.body || {};
 
-    const allowedStatuses = ['New Order', 'Preparing', 'Ready'];
+    const allowedStatuses = [
+      'New Order',
+      'Preparing',
+      'Ready'
+    ];
 
     if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ message: 'Invalid order status' });
+      return res.status(400).json({
+        message: 'Invalid order status'
+      });
     }
 
     if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid order ID' });
+      return res.status(400).json({
+        message: 'Invalid order ID'
+      });
     }
 
     const order = await Order.findByIdAndUpdate(
       req.params.id,
       { status },
-      { returnDocument: 'after', runValidators: true }
+      {
+        returnDocument: 'after',
+        runValidators: true
+      }
     );
 
     if (!order) {
-      return res.status(404).json({ message: 'Order not found' });
+      return res.status(404).json({
+        message: 'Order not found'
+      });
     }
 
     res.json(order);
   } catch (error) {
     console.error('Update Order Error:', error.message);
-    res.status(500).json({ message: 'Failed to update order status' });
+    res.status(500).json({
+      message: 'Failed to update order status'
+    });
   }
 });
+
+// ==========================================
+// BILL MANAGEMENT
+// ==========================================
 
 // Customer Requests Bill
 apiRouter.post('/bill-requests', async (req, res) => {
   try {
     const rawOrderId = req.body?.orderId;
-    const orderId = typeof rawOrderId === 'string' ? rawOrderId.trim() : '';
+    const orderId = typeof rawOrderId === 'string'
+      ? rawOrderId.trim()
+      : '';
 
     if (!orderId || !mongoose.isValidObjectId(orderId)) {
-      return res.status(400).json({ message: 'Valid order ID is required' });
+      return res.status(400).json({
+        message: 'Valid order ID is required'
+      });
     }
 
     const existingBill = await BillRequest.findOne({ orderId });
@@ -919,14 +1015,17 @@ apiRouter.post('/bill-requests', async (req, res) => {
     const order = await Order.findById(orderId);
 
     if (!order) {
-      return res.status(404).json({ message: 'Order not found' });
+      return res.status(404).json({
+        message: 'Order not found'
+      });
     }
+
     // Do not allow bill request for cancelled orders
-if (order.status === 'Cancelled') {
-  return res.status(400).json({
-    message: 'Cannot request a bill for a cancelled order'
-  });
-}
+    if (order.status === 'Cancelled') {
+      return res.status(400).json({
+        message: 'Cannot request a bill for a cancelled order'
+      });
+    }
 
     const bill = await BillRequest.create({
       orderId: String(order._id),
@@ -938,7 +1037,9 @@ if (order.status === 'Cancelled') {
     res.status(201).json(bill);
   } catch (error) {
     console.error('Create Bill Request Error:', error.message);
-    res.status(500).json({ message: 'Failed to create bill request' });
+    res.status(500).json({
+      message: 'Failed to create bill request'
+    });
   }
 });
 
@@ -949,7 +1050,9 @@ apiRouter.get('/bill-requests', async (req, res) => {
     res.json(bills);
   } catch (error) {
     console.error('Fetch Bill Requests Error:', error.message);
-    res.status(500).json({ message: 'Failed to load bill requests' });
+    res.status(500).json({
+      message: 'Failed to load bill requests'
+    });
   }
 });
 
@@ -958,13 +1061,21 @@ apiRouter.put('/bill-requests/:id', async (req, res) => {
   try {
     const { status } = req.body || {};
 
-    const allowedStatuses = ['Pending', 'Bill Generated', 'Paid', 'Cancelled'];
+    const allowedStatuses = [
+      'Pending',
+      'Bill Generated',
+      'Paid',
+      'Cancelled'
+    ];
 
     if (!allowedStatuses.includes(status)) {
-      return res.status(400).json({ message: 'Invalid bill status' });
+      return res.status(400).json({
+        message: 'Invalid bill status'
+      });
     }
 
     const lookupId = req.params.id;
+
     const filter = mongoose.isValidObjectId(lookupId)
       ? { $or: [{ orderId: lookupId }, { _id: lookupId }] }
       : { orderId: lookupId };
@@ -972,28 +1083,43 @@ apiRouter.put('/bill-requests/:id', async (req, res) => {
     const bill = await BillRequest.findOneAndUpdate(
       filter,
       { status },
-      { returnDocument: 'after', runValidators: true }
+      {
+        returnDocument: 'after',
+        runValidators: true
+      }
     );
 
     if (!bill) {
-      return res.status(404).json({ message: 'Bill request not found' });
+      return res.status(404).json({
+        message: 'Bill request not found'
+      });
     }
 
     res.json(bill);
   } catch (error) {
     console.error('Update Bill Request Error:', error.message);
-    res.status(500).json({ message: 'Failed to update bill status' });
+    res.status(500).json({
+      message: 'Failed to update bill status'
+    });
   }
 });
 
-// API routes
+// ==========================================
+// MOUNT API ROUTES
+// ==========================================
+
 app.use('/api', apiRouter);
 
 app.use('/api', (req, res) => {
-  res.status(404).json({ message: 'API route not found' });
+  res.status(404).json({
+    message: 'API route not found'
+  });
 });
 
-// Serve Frontend
+// ==========================================
+// SERVE FRONTEND
+// ==========================================
+
 if (fs.existsSync(frontendIndexPath)) {
   app.use(express.static(frontendDistPath));
 
@@ -1015,12 +1141,17 @@ if (fs.existsSync(frontendIndexPath)) {
   });
 }
 
-// Connect MongoDB and start server
+// ==========================================
+// CONNECT MONGODB AND START SERVER
+// ==========================================
+
 const PORT = Number(process.env.PORT) || 5000;
 const MONGO_URI = process.env.MONGO_URI;
 
 if (!MONGO_URI) {
-  console.error('MONGO_URI environment variable is missing. Set it in backend/.env or your hosting dashboard.');
+  console.error(
+    'MONGO_URI environment variable is missing. Set it in backend/.env or your hosting dashboard.'
+  );
   process.exit(1);
 }
 
@@ -1051,6 +1182,8 @@ mongoose.connect(MONGO_URI, {
   })
   .catch((error) => {
     console.error('MongoDB Connection Failed:', error.message);
-    console.error('Check MONGO_URI and make sure MongoDB Atlas Network Access allows your server IP (0.0.0.0/0 for cloud hosts).');
+    console.error(
+      'Check MONGO_URI and make sure MongoDB Atlas Network Access allows your server IP (0.0.0.0/0 for cloud hosts).'
+    );
     process.exit(1);
   });
