@@ -903,3 +903,39 @@ body {
     padding: 11px 15px;
   }
 }
+
+.menu-quantity-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  background: #f5f1eb;
+  border: 1px solid #c99b52;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+.menu-quantity-control button {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: #493126;
+  color: white;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.menu-quantity-control button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.menu-quantity-control strong {
+  font-size: 18px;
+  color: #302019;
+  min-width: 18px;
+  text-align: center;
+}
