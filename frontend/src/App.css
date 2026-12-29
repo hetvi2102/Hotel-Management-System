@@ -970,3 +970,34 @@ body {
 .menu-card-action .menu-quantity-control {
   margin: 0 auto;
 }
+.menu-card-order-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.menu-food-image {
+  width: 250px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.menu-card-action {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+}
+
+.menu-card-action > button {
+  margin: 0;
+}
+
+.menu-card-action .menu-quantity-control {
+  margin: 0 auto;
+}

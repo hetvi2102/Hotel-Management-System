@@ -623,52 +623,49 @@ useEffect(() => {
                           ? `Available Stock: ${availableStock}`
                           : 'Out of Stock'}
                       </p>
-                      {item.imageUrl && (
-  <img
-    src={item.imageUrl}
-    alt={item.name}
-    style={{
-      width: '100%',
-      maxWidth: '250px',
-      height: '180px',
-      objectFit: 'cover',
-      borderRadius: '10px',
-      marginBottom: '10px'
-    }}
-  />
-)}
+                      
                        
                       
-<div className="menu-card-action">
-  {currentQuantity > 0 ? (
-    <div className="menu-quantity-control">
-      <button onClick={() => decreaseQuantity(item.name)}>
-        -
-      </button>
-
-      <strong>{currentQuantity}</strong>
-
-      <button
-        onClick={() => increaseQuantity(item.name)}
-        disabled={currentQuantity >= availableStock}
-      >
-        +
-      </button>
-    </div>
-  ) : (
-    <button
-      onClick={() => addToCart(item)}
-      disabled={!inventoryLoaded || outOfStock || maxStockAdded}
-    >
-      {!inventoryLoaded
-        ? 'Loading...'
-        : outOfStock
-        ? 'Out of Stock'
-        : maxStockAdded
-        ? 'Maximum Stock Added'
-        : 'Add to Cart'}
-    </button>
+<div className="menu-card-order-area">
+  {item.imageUrl && (
+    <img
+      src={item.imageUrl}
+      alt={item.name}
+      className="menu-food-image"
+    />
   )}
+
+  <div className="menu-card-action">
+    {currentQuantity > 0 ? (
+      <div className="menu-quantity-control">
+        <button onClick={() => decreaseQuantity(item.name)}>
+          -
+        </button>
+
+        <strong>{currentQuantity}</strong>
+
+        <button
+          onClick={() => increaseQuantity(item.name)}
+          disabled={currentQuantity >= availableStock}
+        >
+          +
+        </button>
+      </div>
+    ) : (
+      <button
+        onClick={() => addToCart(item)}
+        disabled={!inventoryLoaded || outOfStock || maxStockAdded}
+      >
+        {!inventoryLoaded
+          ? 'Loading...'
+          : outOfStock
+          ? 'Out of Stock'
+          : maxStockAdded
+          ? 'Maximum Stock Added'
+          : 'Add to Cart'}
+      </button>
+    )}
+  </div>
 </div>
 
                     </div>
