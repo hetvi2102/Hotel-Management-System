@@ -1062,7 +1062,7 @@ const totalCancelledOrders = cancelledOrders.length;
     Order Cancellation Report
   </h2>
 
-  <div className="admin-stats-grid">
+  <div className="admin-stats-grid admin-cancelled-grid">
 
     <div className="admin-stat-card admin-cancelled-stat">
       <span>Total Cancelled Orders</span>

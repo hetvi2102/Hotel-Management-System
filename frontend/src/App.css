@@ -1397,3 +1397,15 @@ body {
   white-space: nowrap;
   color: #705b4e;
 }
+/* Center Cancellation Summary Card */
+
+.admin-cancelled-grid {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.admin-cancelled-grid .admin-cancelled-stat {
+  width: 350px;
+  max-width: 100%;
+}
