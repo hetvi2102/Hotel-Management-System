@@ -909,7 +909,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 22px;
-  margin-top: 12px;
+  margin: 12px auto 0;
+  margin-left: auto;
+  margin-right: auto;
   padding: 8px 14px;
   background: #f5f1eb;
   border: 1px solid #c99b52;
