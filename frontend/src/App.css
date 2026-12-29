@@ -1009,3 +1009,95 @@ body {
 .menu-card-action .menu-quantity-control {
   margin: 0 auto;
 }
+/* ===== PREMIUM ADMIN DASHBOARD ===== */
+
+.admin-dashboard {
+  min-height: 100vh;
+  padding: 35px;
+  font-family: Arial, sans-serif;
+  background: #f8f5f0;
+  color: #302019;
+}
+
+.admin-dashboard > h1 {
+  text-align: center;
+  font-size: 32px;
+  font-weight: 700;
+  color: #493126;
+  margin-bottom: 35px;
+}
+
+/* QR SECTION */
+
+.qr-section {
+  max-width: 900px;
+  margin: 0 auto 35px;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #eadfce;
+  border-radius: 18px;
+  box-shadow: 0 5px 20px rgba(48, 32, 25, 0.07);
+}
+
+.qr-section h2 {
+  text-align: center;
+  color: #493126;
+  font-size: 23px;
+  margin-bottom: 25px;
+}
+
+.qr-list {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 25px;
+}
+
+.qr-card {
+  width: 190px;
+  padding: 20px;
+  background: #fffdf9;
+  border: 1px solid #e8d8bd;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 3px 12px rgba(48, 32, 25, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qr-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(48, 32, 25, 0.12);
+}
+
+.qr-card h3 {
+  margin: 0;
+  color: #493126;
+  font-size: 19px;
+}
+
+.qr-card svg {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .admin-dashboard {
+    padding: 15px;
+  }
+
+  .qr-section {
+    padding: 15px;
+  }
+
+  .qr-list {
+    gap: 15px;
+  }
+
+  .qr-card {
+    width: 180px;
+  }
+}

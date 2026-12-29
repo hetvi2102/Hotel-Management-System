@@ -703,14 +703,7 @@ const totalCancelledOrders = cancelledOrders.length;
     selectedBillSubtotal + selectedCGST + selectedSGST;
 
   return (
-    <div
-      style={{
-        padding: '25px',
-        fontFamily: 'Arial',
-        background: '#f4f6f9',
-        minHeight: '100vh'
-      }}
-    >
+    <div className="admin-dashboard">
       <h1>Admin Dashboard</h1>
       <div className="qr-section">
   <h2>Table QR Codes</h2>
