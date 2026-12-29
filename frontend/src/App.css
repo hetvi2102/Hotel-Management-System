@@ -978,9 +978,10 @@ body {
   margin-top: 10px;
 }
 
-.menu-food-image {
-  width: 250px;
-  height: 180px;
+.menu-card .menu-food-image {
+  width: 250px !important;
+  max-width: 100%;
+  height: 180px !important;
   object-fit: cover;
   border-radius: 10px;
   margin-bottom: 10px;
