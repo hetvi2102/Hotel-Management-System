@@ -1,100 +1,166 @@
 
+/* ==============================
+   GLOBAL WEBSITE DESIGN
+============================== */
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
 body {
-  font-family: Arial, sans-serif;
-  background-color: #f5f1eb;
-  color: #222;
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f8f5f0;
+  color: #33251f;
 }
 
 .website {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 35px 45px;
   text-align: center;
-  padding: 30px 20px;
 }
 
-h1 {
-  font-size: 32px;
+.website h1 {
+  font-size: 36px;
+  font-weight: 700;
+  color: #493126;
   margin-bottom: 12px;
+  letter-spacing: 0.5px;
 }
 
 .website > p {
-  color: #555;
-  font-size: 18px;
+  color: #766b63;
+  font-size: 16px;
   margin-bottom: 15px;
 }
 
 .table-number {
   font-weight: bold;
-  color: #333;
+  color: #493126;
+  margin: 12px 0;
 }
 
+/* ==============================
+   FOOD CATEGORIES
+============================== */
+
 .category {
-  margin: 35px 0;
+  margin: 38px 0;
+  width: 100%;
 }
 
 .category h2 {
-  margin-bottom: 20px;
-  color: #8b4513;
-  font-size: 26px;
+  display: inline-block;
+  color: #493126;
+  font-size: 25px;
+  font-weight: 700;
+  margin-bottom: 22px;
+  padding-bottom: 9px;
+  border-bottom: 3px solid #c99b52;
 }
 
 .menu-list {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 18px;
-  max-width: 1100px;
-  margin: auto;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 22px;
 }
 
+/* ==============================
+   FOOD CARDS
+============================== */
+
 .menu-card {
-  background-color: white;
-  padding: 20px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  padding: 16px;
+  border: 1px solid #e8dfd4;
+  border-radius: 13px;
+  box-shadow: 0 4px 14px rgba(55, 35, 20, 0.07);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+  text-align: center;
+}
+
+.menu-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 9px 24px rgba(55, 35, 20, 0.13);
+}
+
+.menu-card img {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 9px;
+  margin-bottom: 12px;
+  display: block;
 }
 
 .menu-card h3 {
-  margin-bottom: 12px;
-  font-size: 18px;
+  color: #493126;
+  font-size: 17px;
+  line-height: 1.4;
+  margin-bottom: 9px;
 }
 
 .menu-card h4 {
   margin: 12px 0;
-  color: #228b22;
-  font-size: 18px;
+  color: #287a43;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.menu-card p {
+  color: #766b63;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 6px 0;
 }
 
 .menu-card button,
 .confirm-button {
-  background-color: #8b4513;
+  background: #493126;
   color: white;
   border: none;
   padding: 10px 18px;
-  border-radius: 6px;
+  border-radius: 7px;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s ease;
 }
 
 .menu-card button:hover,
 .confirm-button:hover {
-  background-color: #63300d;
+  background: #302019;
 }
 
+.menu-card button:disabled {
+  background: #aaa19a;
+  cursor: not-allowed;
+}
+
+/* ==============================
+   CART SECTION
+============================== */
+
 .cart-section {
-  max-width: 800px;
-  margin: 40px auto;
-  padding: 25px;
-  background-color: white;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 900px;
+  margin: 45px auto;
+  padding: 28px;
+  background: #ffffff;
+  border: 1px solid #e8dfd4;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(55, 35, 20, 0.08);
 }
 
 .cart-section h2 {
-  margin-bottom: 20px;
+  color: #493126;
+  font-size: 25px;
+  margin-bottom: 22px;
 }
 
 .cart-item {
@@ -102,8 +168,8 @@ h1 {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 15px 0;
-  border-bottom: 1px solid #ddd;
+  padding: 16px 0;
+  border-bottom: 1px solid #eee5db;
 }
 
 .quantity {
@@ -113,30 +179,43 @@ h1 {
 }
 
 .quantity button {
-  padding: 5px 12px;
+  padding: 6px 13px;
   cursor: pointer;
   border: none;
-  background-color: #ddd;
-  border-radius: 4px;
+  background: #eee5db;
+  color: #493126;
+  border-radius: 5px;
+  font-weight: bold;
+}
+
+.quantity button:hover {
+  background: #dfcfba;
 }
 
 .total {
-  margin: 20px 0;
-  color: #228b22;
+  margin: 22px 0;
+  color: #287a43;
+  font-size: 21px;
+  font-weight: bold;
 }
 
 .success-message {
-  color: green;
+  color: #287a43;
   margin-top: 20px;
+  font-weight: bold;
 }
 
-/* QR Code Design */
+/* ==============================
+   QR CODE DESIGN
+============================== */
+
 .qr-section {
   margin: 30px auto;
+  text-align: center;
 }
 
 .qr-section h2 {
-  color: #222;
+  color: #493126;
 }
 
 .qr-list {
@@ -149,13 +228,15 @@ h1 {
 
 .qr-card {
   background: white;
-  padding: 20px;
-  border-radius: 10px;
+  padding: 22px;
+  border: 1px solid #e8dfd4;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
 }
 
 .qr-card h3 {
   margin-bottom: 15px;
-  color: #222;
+  color: #493126;
 }
 
 .qr-warning {
@@ -163,7 +244,7 @@ h1 {
   margin: 18px auto 0;
   padding: 12px 16px;
   background: #fff8e1;
-  border: 1px solid #f59e0b;
+  border: 1px solid #e5b65d;
   border-radius: 8px;
   color: #7c4a03;
   font-size: 14px;
@@ -179,7 +260,7 @@ h1 {
 }
 
 .sync-status {
-  color: #555;
+  color: #766b63;
   font-size: 13px;
   margin: 8px 0 12px;
 }
@@ -194,7 +275,10 @@ h1 {
   font-size: 14px;
 }
 
-/* Professional Customer Bill */
+/* ==============================
+   CUSTOMER BILL
+============================== */
+
 .bill-details {
   width: 100%;
   max-width: 650px;
@@ -255,7 +339,7 @@ h1 {
 }
 
 .bill-table th {
-  background: #1d3557;
+  background: #493126;
   color: white;
 }
 
@@ -280,14 +364,71 @@ h1 {
   font-weight: bold;
 }
 
-/* Mobile Design */
-@media (max-width: 600px) {
-  .cart-item {
-    flex-wrap: wrap;
+/* ==============================
+   RESPONSIVE DESIGN
+============================== */
+
+@media (max-width: 900px) {
+  .website {
+    padding: 25px 20px;
   }
 
+  .menu-list {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (max-width: 600px) {
   .website {
-    padding: 20px 10px;
+    padding: 20px 12px;
+  }
+
+  .website h1 {
+    font-size: 26px;
+  }
+
+  .category {
+    margin: 28px 0;
+  }
+
+  .category h2 {
+    font-size: 21px;
+  }
+
+  .menu-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .menu-card {
+    padding: 10px;
+  }
+
+  .menu-card img {
+    height: 115px;
+  }
+
+  .menu-card h3 {
+    font-size: 14px;
+  }
+
+  .menu-card h4 {
+    font-size: 16px;
+  }
+
+  .menu-card button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .cart-section {
+    padding: 16px;
+    margin: 25px auto;
+  }
+
+  .cart-item {
+    flex-wrap: wrap;
   }
 
   .bill-details {
@@ -306,9 +447,11 @@ h1 {
   }
 }
 
-/* A4 Single Page Print */
-@media print {
+/* ==============================
+   A4 BILL PRINT
+============================== */
 
+@media print {
   @page {
     size: A4 portrait;
     margin: 8mm;
