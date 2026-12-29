@@ -697,6 +697,31 @@ useEffect(() => {
         );
       })}
 
+{/* Floating Cart Bar */}
+{cart.length > 0 && !orderPlaced && (
+  <div className="floating-cart-bar">
+    <div className="floating-cart-info">
+      <span className="floating-cart-count">
+        {cart.reduce((total, item) => total + item.quantity, 0)} Items
+      </span>
+      <strong>₹{totalAmount}</strong>
+    </div>
+
+    <button
+      className="floating-cart-button"
+      onClick={() => {
+        document.querySelector('.cart-section')?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+      }}
+    >
+      View Cart →
+    </button>
+  </div>
+)}
+
+
       {/* Cart */}
       <div className="cart-section">
         <h2>My Cart</h2>
