@@ -935,12 +935,19 @@ body {
 .menu-quantity-control button {
   width: 34px;
   height: 34px;
+  min-width: 34px;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
   border: none;
   border-radius: 8px;
   background: #493126;
   color: white;
   font-size: 22px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .menu-quantity-control button:disabled {
