@@ -535,33 +535,38 @@ useEffect(() => {
   const billGrandTotal = billSubtotal + cgstAmount + sgstAmount;
 
   return (
-    <div className="website">
-      <h1>Restaurant Menu</h1>
-      <p>Choose your favourite food</p>
+    
+<div className="website">
+  <header className="restaurant-header">
+    <div className="header-brand">
+      <span className="brand-icon">✦</span>
+      <span>GRAND RESTAURANT</span>
+    </div>
 
-      <p className="table-number">
-        Table Number: {tableNumber}
-      </p>
+    <div className="header-content">
+      <p className="header-subtitle">WELCOME TO OUR RESTAURANT</p>
+      <h1>Discover Our Menu</h1>
+      <p>Fresh Flavours. Delicious Moments.</p>
+    </div>
+
+    <div className="table-badge">
+      <span>YOUR TABLE</span>
+      <strong>{tableNumber}</strong>
+    </div>
+  </header>
+
       {/* Menu Search */}
-<div style={{ margin: '20px auto', maxWidth: '500px' }}>
+
+{/* Menu Search */}
+<div className="menu-search">
+  <span className="search-icon">⌕</span>
   <input
     type="text"
-    placeholder="Search food items..."
+    placeholder="Search your favourite food..."
     value={searchQuery}
     onChange={(e) => setSearchQuery(e.target.value)}
-    style={{
-      width: '100%',
-      padding: '12px',
-      border: '1px solid #ccc',
-      borderRadius: '8px'
-    }}
   />
 </div>
-{searchQuery.trim() && filteredMenuData.length === 0 && (
-  <p style={{ textAlign: 'center', margin: '20px' }}>
-    No food items found.
-  </p>
-)}
 
       {/* Menu */}
       {filteredMenuData.map((category, index) => {
