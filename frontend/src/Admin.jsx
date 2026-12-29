@@ -872,77 +872,96 @@ const totalCancelledOrders = cancelledOrders.length;
 
 </div>
 
-      {/* Monthly Sales Report */}
-      <h2 style={{ marginTop: '35px' }}>Monthly Sales Report</h2>
+      
+{/* Monthly Sales Report */}
+<div className="admin-report-section">
 
-      <div style={{ ...cardStyle, maxWidth: '350px' }}>
-        <label htmlFor="sales-month">Select Month:</label>
+  <h2 className="admin-section-title">
+    Monthly Sales Report
+  </h2>
 
-        <input
-          id="sales-month"
-          type="month"
-          value={selectedMonth}
-          max={getLocalDateString().slice(0, 7)}
-          onChange={(e) => setSelectedMonth(e.target.value)}
-          style={inputStyle}
-        />
-      </div>
+  <div className="admin-date-card">
+    <label htmlFor="sales-month">Select Month</label>
 
-      <div style={statsGridStyle}>
-        <div style={cardStyle}>
-          <h3>Monthly Orders</h3>
-          <h1>{selectedMonthOrders.length}</h1>
-        </div>
+    <input
+      id="sales-month"
+      type="month"
+      value={selectedMonth}
+      max={getLocalDateString().slice(0, 7)}
+      onChange={(e) => setSelectedMonth(e.target.value)}
+    />
+  </div>
 
-        <div style={cardStyle}>
-          <h3>Monthly Items Sold</h3>
-          <h1>{monthlyTotalItems}</h1>
-        </div>
+  <div className="admin-stats-grid">
 
-        <div style={cardStyle}>
-          <h3>Monthly Order Amount</h3>
-          <h1>₹{selectedMonthRevenue}</h1>
-        </div>
+    <div className="admin-stat-card">
+      <span>Monthly Orders</span>
+      <h2>{selectedMonthOrders.length}</h2>
+    </div>
 
-        <div style={cardStyle}>
-          <h3>Monthly Best Selling Item</h3>
-          <h2>
-            {monthlyBestSellingItem
-              ? monthlyBestSellingItem.name
-              : 'No Sales Yet'}
-          </h2>
-          {monthlyBestSellingItem && (
-            <p>Sold: {monthlyBestSellingItem.quantity}</p>
-          )}
-        </div>
-      </div>
+    <div className="admin-stat-card">
+      <span>Monthly Items Sold</span>
+      <h2>{monthlyTotalItems}</h2>
+    </div>
 
-      <h3>Monthly Item Wise Sales</h3>
+    <div className="admin-stat-card">
+      <span>Monthly Order Amount</span>
+      <h2>₹{selectedMonthRevenue}</h2>
+    </div>
 
-      {monthlyItemSalesList.length === 0 ? (
-        <p>No sales recorded for this month.</p>
-      ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={tableStyle}>
-            <thead>
-              <tr>
-                <th>Item Name</th>
-                <th>Quantity Sold</th>
-                <th>Total Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {monthlyItemSalesList.map((item) => (
-                <tr key={item.name}>
-                  <td>{item.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>₹{item.revenue}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+    <div className="admin-stat-card">
+      <span>Monthly Best Selling Item</span>
+      <h2>
+        {monthlyBestSellingItem
+          ? monthlyBestSellingItem.name
+          : 'No Sales Yet'}
+      </h2>
+
+      {monthlyBestSellingItem && (
+        <p>Sold: {monthlyBestSellingItem.quantity}</p>
       )}
+    </div>
+
+  </div>
+
+  <h2 className="admin-section-title">
+    Monthly Item Wise Sales
+  </h2>
+
+  {monthlyItemSalesList.length === 0 ? (
+    <p className="admin-no-sales">
+      No sales recorded for this month.
+    </p>
+  ) : (
+    <div className="admin-table-wrapper">
+
+      <table className="admin-sales-table">
+
+        <thead>
+          <tr>
+            <th>Item Name</th>
+            <th>Quantity Sold</th>
+            <th>Total Amount</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {monthlyItemSalesList.map((item) => (
+            <tr key={item.name}>
+              <td>{item.name}</td>
+              <td>{item.quantity}</td>
+              <td>₹{item.revenue}</td>
+            </tr>
+          ))}
+        </tbody>
+
+      </table>
+
+    </div>
+  )}
+
+</div>
+
 
       {/* Yearly Sales Report */}
       <h2 style={{ marginTop: '35px' }}>Yearly Sales Report</h2>
