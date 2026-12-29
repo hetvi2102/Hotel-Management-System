@@ -963,77 +963,95 @@ const totalCancelledOrders = cancelledOrders.length;
 </div>
 
 
-      {/* Yearly Sales Report */}
-      <h2 style={{ marginTop: '35px' }}>Yearly Sales Report</h2>
+      
+{/* Yearly Sales Report */}
+<div className="admin-report-section">
 
-      <div style={{ ...cardStyle, maxWidth: '350px' }}>
-        <label htmlFor="sales-year">Select Year:</label>
+  <h2 className="admin-section-title">
+    Yearly Sales Report
+  </h2>
 
-        <input
-          id="sales-year"
-          type="number"
-          min="2000"
-          max={new Date().getFullYear()}
-          value={selectedYear}
-          onChange={(e) => setSelectedYear(e.target.value)}
-          style={inputStyle}
-        />
-      </div>
+  <div className="admin-date-card">
+    <label htmlFor="sales-year">Select Year</label>
 
-      <div style={statsGridStyle}>
-        <div style={cardStyle}>
-          <h3>Yearly Orders</h3>
-          <h1>{selectedYearOrders.length}</h1>
-        </div>
+    <input
+      id="sales-year"
+      type="number"
+      min="2000"
+      max={new Date().getFullYear()}
+      value={selectedYear}
+      onChange={(e) => setSelectedYear(e.target.value)}
+    />
+  </div>
 
-        <div style={cardStyle}>
-          <h3>Yearly Items Sold</h3>
-          <h1>{yearlyTotalItems}</h1>
-        </div>
+  <div className="admin-stats-grid">
 
-        <div style={cardStyle}>
-          <h3>Yearly Order Amount</h3>
-          <h1>₹{selectedYearRevenue}</h1>
-        </div>
+    <div className="admin-stat-card">
+      <span>Yearly Orders</span>
+      <h2>{selectedYearOrders.length}</h2>
+    </div>
 
-        <div style={cardStyle}>
-          <h3>Best Selling Item</h3>
-          <h2>
-            {yearlyBestSellingItem
-              ? `${yearlyBestSellingItem.name} (${yearlyBestSellingItem.quantity})`
-              : 'No Sales'}
-          </h2>
-        </div>
-      </div>
+    <div className="admin-stat-card">
+      <span>Yearly Items Sold</span>
+      <h2>{yearlyTotalItems}</h2>
+    </div>
 
-      <h3>Yearly Item-wise Sales</h3>
+    <div className="admin-stat-card">
+      <span>Yearly Order Amount</span>
+      <h2>₹{selectedYearRevenue}</h2>
+    </div>
 
-      <div style={{ overflowX: 'auto' }}>
-        <table style={tableStyle}>
-          <thead>
-            <tr>
-              <th>Item Name</th>
-              <th>Quantity Sold</th>
-              <th>Revenue</th>
+    <div className="admin-stat-card">
+      <span>Best Selling Item</span>
+      <h2>
+        {yearlyBestSellingItem
+          ? `${yearlyBestSellingItem.name} (${yearlyBestSellingItem.quantity})`
+          : 'No Sales'}
+      </h2>
+    </div>
+
+  </div>
+
+  <h2 className="admin-section-title">
+    Yearly Item-wise Sales
+  </h2>
+
+  <div className="admin-table-wrapper">
+
+    <table className="admin-sales-table">
+
+      <thead>
+        <tr>
+          <th>Item Name</th>
+          <th>Quantity Sold</th>
+          <th>Revenue</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {yearlyItemSalesList.length > 0 ? (
+          yearlyItemSalesList.map((item) => (
+            <tr key={item.name}>
+              <td>{item.name}</td>
+              <td>{item.quantity}</td>
+              <td>₹{item.revenue}</td>
             </tr>
-          </thead>
-          <tbody>
-            {yearlyItemSalesList.length > 0 ? (
-              yearlyItemSalesList.map((item) => (
-                <tr key={item.name}>
-                  <td>{item.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>₹{item.revenue}</td>
-                </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan="3">No sales recorded for this year.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+          ))
+        ) : (
+          <tr>
+            <td colSpan="3">
+              No sales recorded for this year.
+            </td>
+          </tr>
+        )}
+      </tbody>
+
+    </table>
+
+  </div>
+
+</div>
+
       
 
       {/* Order Cancellation Report */}
