@@ -1112,60 +1112,92 @@ const totalCancelledOrders = cancelledOrders.length;
         </div>
       )}
 
-      {/* All Customer Orders */}
-      <h2 style={{ marginTop: '35px' }}>All Customer Orders</h2>
+      
+{/* All Customer Orders */}
+<div className="admin-report-section">
 
-      {orders.length === 0 ? (
-        <p>No orders available.</p>
-      ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={tableStyle}>
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Table</th>
-                <th>Items</th>
-                <th>Total</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orders.map((order) => (
-                <tr key={order._id}>
-                  <td>{order._id}</td>
-                  <td>{order.tableNumber}</td>
-                  <td>
-                    {(order.items || []).map((item, index) => (
-                      <div key={index}>
-                        {item.name} × {item.quantity}
-                      </div>
-                    ))}
-                  </td>
-                  <td>₹{order.totalAmount}</td>
-                  <td>{order.status}</td>
-                  <td>
-  {order.status !== 'Cancelled' ? (
-    <button
-      onClick={() => cancelOrder(order._id)}
-      style={{
-        ...buttonStyle,
-        background: '#dc2626',
-        color: 'white'
-      }}
-    >
-      Cancel Order
-    </button>
+  <h2 className="admin-section-title">
+    All Customer Orders
+  </h2>
+
+  {orders.length === 0 ? (
+    <p className="admin-no-sales">
+      No orders available.
+    </p>
   ) : (
-    <strong style={{ color: '#dc2626' }}>Cancelled</strong>
+    <div className="admin-table-wrapper">
+
+      <table className="admin-sales-table admin-orders-table">
+
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Table</th>
+            <th>Items</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {orders.map((order) => (
+            <tr key={order._id}>
+
+              <td className="admin-order-id">
+                {order._id}
+              </td>
+
+              <td>
+                {order.tableNumber}
+              </td>
+
+              <td className="admin-order-items">
+                {(order.items || []).map((item, index) => (
+                  <div key={index}>
+                    {item.name} × {item.quantity}
+                  </div>
+                ))}
+              </td>
+
+              <td className="admin-order-total">
+                ₹{order.totalAmount}
+              </td>
+
+              <td>
+                <span
+                  className={`admin-order-status ${order.status.toLowerCase().replace(/\s+/g, '-')}`}
+                >
+                  {order.status}
+                </span>
+              </td>
+
+              <td>
+                {order.status !== 'Cancelled' ? (
+                  <button
+                    onClick={() => cancelOrder(order._id)}
+                    className="admin-cancel-btn"
+                  >
+                    Cancel Order
+                  </button>
+                ) : (
+                  <strong className="admin-cancelled-text">
+                    Cancelled
+                  </strong>
+                )}
+              </td>
+
+            </tr>
+          ))}
+        </tbody>
+
+      </table>
+
+    </div>
   )}
-</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+
+</div>
+
 
       {/* Table Wise Orders */}
       <h2 style={{ marginTop: '35px' }}>Table Wise Orders</h2>

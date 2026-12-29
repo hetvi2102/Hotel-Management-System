@@ -1278,3 +1278,89 @@ body {
     font-size: 21px;
   }
 }
+
+/* ===== ADMIN CUSTOMER ORDERS ===== */
+
+.admin-orders-table {
+  min-width: 850px;
+}
+
+.admin-orders-table th {
+  padding: 17px 12px;
+}
+
+.admin-orders-table td {
+  padding: 15px 12px;
+  vertical-align: middle;
+}
+
+.admin-order-id {
+  max-width: 180px;
+  overflow-wrap: anywhere;
+  font-size: 12px !important;
+  color: #705b4e !important;
+}
+
+.admin-order-items {
+  line-height: 1.8;
+  min-width: 180px;
+}
+
+.admin-order-total {
+  font-weight: 700;
+  color: #493126 !important;
+  white-space: nowrap;
+}
+
+.admin-order-status {
+  display: inline-block;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #f0eee9;
+  color: #493126;
+}
+
+.admin-order-status.ready {
+  background: #e3f5e8;
+  color: #217a3b;
+}
+
+.admin-order-status.preparing {
+  background: #fff0d6;
+  color: #a56608;
+}
+
+.admin-order-status.new-order {
+  background: #e5efff;
+  color: #2459a6;
+}
+
+.admin-order-status.cancelled {
+  background: #fde8e7;
+  color: #c62828;
+}
+
+.admin-cancel-btn {
+  background: #c92e27;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  white-space: nowrap;
+}
+
+.admin-cancel-btn:hover {
+  background: #a91f1a;
+}
+
+.admin-cancelled-text {
+  color: #c62828;
+  font-size: 13px;
+}
