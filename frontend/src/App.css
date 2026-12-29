@@ -908,6 +908,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  grid-column: 1 / -1;
+  justify-self: center;
   gap: 22px;
   margin: 12px auto 0;
   margin-left: auto;
