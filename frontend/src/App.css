@@ -1409,3 +1409,134 @@ body {
   width: 350px;
   max-width: 100%;
 }
+
+/* ===== ALL CUSTOMER ORDERS - PREMIUM DESIGN ===== */
+
+.admin-orders-table {
+  width: 100%;
+  min-width: 850px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+.admin-orders-table thead th {
+  background: #493126;
+  color: #ffffff;
+  padding: 16px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.admin-orders-table tbody td {
+  padding: 15px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: #493126;
+  border-bottom: 1px solid #eee7dc;
+  vertical-align: middle;
+}
+
+.admin-orders-table tbody tr:nth-child(even) {
+  background: #faf7f1;
+}
+
+.admin-orders-table tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.admin-orders-table tbody tr:hover {
+  background: #f3e9d8;
+  transition: 0.2s ease;
+}
+
+.admin-orders-table .admin-order-id {
+  font-size: 11px;
+  word-break: break-all;
+  max-width: 180px;
+}
+
+.admin-orders-table .admin-order-items {
+  line-height: 1.8;
+  min-width: 180px;
+}
+
+.admin-orders-table .admin-order-total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Order Status Badges */
+
+.admin-orders-table .admin-order-status {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-orders-table .admin-order-status.new-order {
+  background: #fff1d6;
+  color: #a16207;
+}
+
+.admin-orders-table .admin-order-status.preparing {
+  background: #e0edff;
+  color: #1d4ed8;
+}
+
+.admin-orders-table .admin-order-status.ready {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.admin-orders-table .admin-order-status.cancelled {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Cancel Button */
+
+.admin-cancel-btn {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 10px 17px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-cancel-btn:hover {
+  background: #991b1b;
+  transform: translateY(-2px);
+}
+
+.admin-cancelled-text {
+  color: #dc2626;
+  font-size: 12px;
+}
+
+/* Mobile Responsive */
+
+@media (max-width: 768px) {
+  .admin-orders-table {
+    min-width: 750px;
+  }
+
+  .admin-orders-table tbody td {
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+
+  .admin-cancel-btn {
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}
