@@ -1054,63 +1054,88 @@ const totalCancelledOrders = cancelledOrders.length;
 
       
 
-      {/* Order Cancellation Report */}
-      <h2 style={{ marginTop: '35px' }}>
-        Order Cancellation Report
-      </h2>
+      
+{/* Order Cancellation Report */}
+<div className="admin-report-section">
 
-      <div style={statsGridStyle}>
-        <div style={cardStyle}>
-          <h3>Total Cancelled Orders</h3>
-          <h1 style={{ color: '#dc2626' }}>
-            {totalCancelledOrders}
-          </h1>
-        </div>
-      </div>
+  <h2 className="admin-section-title">
+    Order Cancellation Report
+  </h2>
 
-      {cancelledOrders.length === 0 ? (
-        <p>No cancelled orders available.</p>
-      ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={tableStyle}>
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Table Number</th>
-                <th>Cancelled Items</th>
-                <th>Total Amount</th>
-                <th>Cancellation Status</th>
-                <th>Cancellation Date &amp; Time</th>
-              </tr>
-            </thead>
+  <div className="admin-stats-grid">
 
-            <tbody>
-              {cancelledOrders.map((order) => (
-                <tr key={order._id}>
-                  <td>{order._id}</td>
-                  <td>{order.tableNumber}</td>
-                  <td>
-                    {(order.items || []).map((item, index) => (
-                      <div key={index}>
-                        {item.name} × {item.quantity}
-                      </div>
-                    ))}
-                  </td>
-                  <td>₹{order.totalAmount}</td>
-                  <td style={{ color: '#dc2626', fontWeight: 'bold' }}>
-                    Cancelled
-                  </td>
-                  <td>
-                    {order.cancelledAt
-                      ? new Date(order.cancelledAt).toLocaleString('en-IN')
-                      : 'Not Available'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <div className="admin-stat-card admin-cancelled-stat">
+      <span>Total Cancelled Orders</span>
+      <h2>{totalCancelledOrders}</h2>
+    </div>
+
+  </div>
+
+  {cancelledOrders.length === 0 ? (
+    <p className="admin-no-sales">
+      No cancelled orders available.
+    </p>
+  ) : (
+    <div className="admin-table-wrapper">
+
+      <table className="admin-sales-table admin-cancellation-table">
+
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Table Number</th>
+            <th>Cancelled Items</th>
+            <th>Total Amount</th>
+            <th>Cancellation Status</th>
+            <th>Cancellation Date &amp; Time</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {cancelledOrders.map((order) => (
+            <tr key={order._id}>
+
+              <td className="admin-order-id">
+                {order._id}
+              </td>
+
+              <td>{order.tableNumber}</td>
+
+              <td className="admin-order-items">
+                {(order.items || []).map((item, index) => (
+                  <div key={index}>
+                    {item.name} × {item.quantity}
+                  </div>
+                ))}
+              </td>
+
+              <td className="admin-order-total">
+                ₹{order.totalAmount}
+              </td>
+
+              <td>
+                <span className="admin-order-status cancelled">
+                  Cancelled
+                </span>
+              </td>
+
+              <td className="admin-cancellation-date">
+                {order.cancelledAt
+                  ? new Date(order.cancelledAt).toLocaleString('en-IN')
+                  : 'Not Available'}
+              </td>
+
+            </tr>
+          ))}
+        </tbody>
+
+      </table>
+
+    </div>
+  )}
+
+</div>
+
 
       
 {/* All Customer Orders */}

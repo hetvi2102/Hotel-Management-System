@@ -1364,3 +1364,36 @@ body {
   color: #c62828;
   font-size: 13px;
 }
+
+/* ===== ORDER CANCELLATION REPORT ===== */
+
+.admin-cancelled-stat {
+  border-top: 3px solid #dc2626;
+}
+
+.admin-cancelled-stat h2 {
+  color: #dc2626;
+  font-size: 28px;
+  margin-top: 10px;
+}
+
+.admin-cancellation-table {
+  min-width: 1000px;
+}
+
+.admin-cancellation-table th,
+.admin-cancellation-table td {
+  padding: 15px 12px;
+  vertical-align: middle;
+}
+
+.admin-cancellation-table .admin-order-status.cancelled {
+  background: #fde8e7;
+  color: #c62828;
+}
+
+.admin-cancellation-date {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #705b4e;
+}
