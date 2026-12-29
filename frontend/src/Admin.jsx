@@ -498,6 +498,10 @@ initializeMenuItems();
 
   // Overall Dashboard Calculations
   const totalOrders = orders.length;
+  // Exclude Cancelled Orders from Sales
+const activeOrders = orders.filter(
+  (order) => order.status !== 'Cancelled'
+);
   // Order Cancellation Report
 const cancelledOrders = orders.filter(
   (order) => order.status === 'Cancelled'
@@ -505,10 +509,10 @@ const cancelledOrders = orders.filter(
 
 const totalCancelledOrders = cancelledOrders.length;
 
-  const totalRevenue = orders.reduce(
-    (total, order) => total + Number(order.totalAmount || 0),
-    0
-  );
+  const totalRevenue = activeOrders.reduce(
+  (total, order) => total + Number(order.totalAmount || 0),
+  0
+);
 
   const pendingOrders = orders.filter(
     (order) =>
@@ -516,9 +520,13 @@ const totalCancelledOrders = cancelledOrders.length;
       order.status === 'Preparing'
   ).length;
 
-  const completedPayments = billRequests.filter(
-    (bill) => bill.status === 'Paid'
-  );
+ const completedPayments = billRequests.filter(
+  (bill) =>
+    bill.status === 'Paid' &&
+    activeOrders.some(
+      (order) => String(order._id) === String(bill.orderId)
+    )
+);
 
   const paidRevenue = completedPayments.reduce(
     (total, bill) => total + Number(bill.totalAmount || 0),
@@ -526,16 +534,16 @@ const totalCancelledOrders = cancelledOrders.length;
   );
 
   // Selected Date Sales Report
-  const selectedOrders = orders.filter((order) => {
-    if (!order.createdAt) return false;
+ const selectedOrders = activeOrders.filter((order) => {
+  if (!order.createdAt) return false;
 
-    const orderDate = new Date(order.createdAt);
+  const orderDate = new Date(order.createdAt);
 
-    return (
-      !Number.isNaN(orderDate.getTime()) &&
-      getLocalDateString(orderDate) === selectedDate
-    );
-  });
+  return (
+    !Number.isNaN(orderDate.getTime()) &&
+    getLocalDateString(orderDate) === selectedDate
+  );
+});
 
   const selectedRevenue = selectedOrders.reduce(
     (total, order) => total + Number(order.totalAmount || 0),
@@ -571,19 +579,19 @@ const totalCancelledOrders = cancelledOrders.length;
   const bestSellingItem = itemSalesList[0];
 
   // Selected Month Sales Report
-  const selectedMonthOrders = orders.filter((order) => {
-    if (!order.createdAt) return false;
+  const selectedMonthOrders = activeOrders.filter((order) => {
+  if (!order.createdAt) return false;
 
-    const orderDate = new Date(order.createdAt);
+  const orderDate = new Date(order.createdAt);
 
-    if (Number.isNaN(orderDate.getTime())) return false;
+  if (Number.isNaN(orderDate.getTime())) return false;
 
-    const orderMonth = `${orderDate.getFullYear()}-${String(
-      orderDate.getMonth() + 1
-    ).padStart(2, '0')}`;
+  const orderMonth = `${orderDate.getFullYear()}-${String(
+    orderDate.getMonth() + 1
+  ).padStart(2, '0')}`;
 
-    return orderMonth === selectedMonth;
-  });
+  return orderMonth === selectedMonth;
+});
 
   const selectedMonthRevenue = selectedMonthOrders.reduce(
     (total, order) => total + Number(order.totalAmount || 0),
@@ -619,15 +627,15 @@ const totalCancelledOrders = cancelledOrders.length;
   const monthlyBestSellingItem = monthlyItemSalesList[0];
 
   // Yearly Sales Report
-  const selectedYearOrders = orders.filter((order) => {
-    if (!order.createdAt) return false;
+  const selectedYearOrders = activeOrders.filter((order) => {
+  if (!order.createdAt) return false;
 
-    const orderDate = new Date(order.createdAt);
+  const orderDate = new Date(order.createdAt);
 
-    if (Number.isNaN(orderDate.getTime())) return false;
+  if (Number.isNaN(orderDate.getTime())) return false;
 
-    return String(orderDate.getFullYear()) === selectedYear;
-  });
+  return String(orderDate.getFullYear()) === selectedYear;
+});
 
   const selectedYearRevenue = selectedYearOrders.reduce(
     (total, order) => total + Number(order.totalAmount || 0),
@@ -811,36 +819,42 @@ const totalCancelledOrders = cancelledOrders.length;
     Sales Report for: {formattedSelectedDate}
   </h3>
 
-  <div className="admin-stats-grid">
+  
+<div className="admin-stats-grid admin-sales-summary">
 
-    <div className="admin-stat-card">
-      <span>Selected Date Orders</span>
-      <h2>{selectedOrders.length}</h2>
-    </div>
-
-    <div className="admin-stat-card">
-      <span>Items Sold</span>
-      <h2>{selectedTotalItems}</h2>
-    </div>
-
-    <div className="admin-stat-card">
-      <span>Order Amount</span>
-      <h2>₹{selectedRevenue}</h2>
-    </div>
-
-    <div className="admin-stat-card">
-      <span>Best Selling Item</span>
-      <h2>
-        {bestSellingItem ? bestSellingItem.name : 'No Sales Yet'}
-      </h2>
-      {bestSellingItem && (
-        <p>Sold: {bestSellingItem.quantity}</p>
-      )}
-    </div>
-
+  <div className="admin-stat-card sales-orders-card">
+    <span>Selected Date Orders</span>
+    <h2>{selectedOrders.length}</h2>
+    <small>Total Orders</small>
   </div>
 
-  <h2 className="admin-section-title">Item Wise Sales</h2>
+  <div className="admin-stat-card sales-items-card">
+    <span>Items Sold</span>
+    <h2>{selectedTotalItems}</h2>
+    <small>Total Items Sold</small>
+  </div>
+
+  <div className="admin-stat-card sales-revenue-card">
+    <span>Order Amount</span>
+    <h2>₹{selectedRevenue}</h2>
+    <small>Selected Date Revenue</small>
+  </div>
+
+  <div className="admin-stat-card sales-best-card">
+    <span>Best Selling Item</span>
+    <h2>
+      {bestSellingItem ? bestSellingItem.name : 'No Sales Yet'}
+    </h2>
+    {bestSellingItem && (
+      <small>Sold: {bestSellingItem.quantity} Items</small>
+    )}
+  </div>
+
+</div>
+  {/* Date Wise Item Sales Table */}
+  <h2 className="admin-section-title">
+    Item Wise Sales
+  </h2>
 
   {itemSalesList.length === 0 ? (
     <p className="admin-no-sales">
