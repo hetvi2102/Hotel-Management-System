@@ -638,35 +638,39 @@ useEffect(() => {
   />
 )}
                        
-                      {currentQuantity > 0 ? (
-  <div className="menu-quantity-control">
-    <button onClick={() => decreaseQuantity(item.name)}>
-      -
-    </button>
+                      
+<div className="menu-card-action">
+  {currentQuantity > 0 ? (
+    <div className="menu-quantity-control">
+      <button onClick={() => decreaseQuantity(item.name)}>
+        -
+      </button>
 
-    <strong>{currentQuantity}</strong>
+      <strong>{currentQuantity}</strong>
 
+      <button
+        onClick={() => increaseQuantity(item.name)}
+        disabled={currentQuantity >= availableStock}
+      >
+        +
+      </button>
+    </div>
+  ) : (
     <button
-      onClick={() => increaseQuantity(item.name)}
-      disabled={currentQuantity >= availableStock}
+      onClick={() => addToCart(item)}
+      disabled={!inventoryLoaded || outOfStock || maxStockAdded}
     >
-      +
+      {!inventoryLoaded
+        ? 'Loading...'
+        : outOfStock
+        ? 'Out of Stock'
+        : maxStockAdded
+        ? 'Maximum Stock Added'
+        : 'Add to Cart'}
     </button>
-  </div>
-) : (
-  <button
-    onClick={() => addToCart(item)}
-    disabled={!inventoryLoaded || outOfStock || maxStockAdded}
-  >
-    {!inventoryLoaded
-      ? 'Loading...'
-      : outOfStock
-      ? 'Out of Stock'
-      : maxStockAdded
-      ? 'Maximum Stock Added'
-      : 'Add to Cart'}
-  </button>
-)}
+  )}
+</div>
+
                     </div>
                   );
                 })}
