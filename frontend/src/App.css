@@ -1843,3 +1843,17 @@ body {
     padding: 15px;
   }
 }
+/* MOBILE RESPONSIVE MENU TABLE */
+
+.admin-menu-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #eadfce;
+  border-radius: 12px;
+  background: #ffffff;
+  -webkit-overflow-scrolling: touch;
+}
+
+.admin-menu-table {
+  min-width: 950px;
+}

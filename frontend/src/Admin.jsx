@@ -1401,7 +1401,8 @@ const totalCancelledOrders = cancelledOrders.length;
   {menuItems.length === 0 && !menuLoading ? (
     <p>No menu items found.</p>
   ) : (
-    <table className="admin-menu-table">
+    <div className="admin-menu-table-wrapper">
+  <table className="admin-menu-table">
       <thead>
         <tr>
           <th>Food Name</th>
@@ -1451,8 +1452,9 @@ const totalCancelledOrders = cancelledOrders.length;
             </td>
           </tr>
         ))}
-      </tbody>
+       </tbody>
     </table>
+    </div>
   )}
 </div>
       {/* Inventory / Stock Management */}
