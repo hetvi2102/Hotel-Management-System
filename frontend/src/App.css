@@ -1886,3 +1886,37 @@ body {
   border-color: #c99b52;
   box-shadow: 0 0 0 3px rgba(201, 155, 82, 0.15);
 }
+.token-display {
+  max-width: 350px;
+  margin: 25px auto;
+  padding: 25px;
+  text-align: center;
+  background: #fffaf2;
+  border: 2px dashed #c99b52;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.token-display h2 {
+  color: #493126;
+  font-size: 22px;
+  margin-bottom: 15px;
+}
+
+.token-number {
+  display: inline-block;
+  min-width: 120px;
+  padding: 15px 25px;
+  background: #493126;
+  color: #ffffff;
+  font-size: 42px;
+  font-weight: bold;
+  border-radius: 12px;
+  letter-spacing: 4px;
+}
+
+.token-display p {
+  margin-top: 15px;
+  color: #493126;
+  font-size: 14px;
+}

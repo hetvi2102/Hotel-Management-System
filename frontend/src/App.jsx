@@ -15,6 +15,7 @@ function App() {
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
   const [orderId, setOrderId] = useState(null);
+  const [tokenNumber, setTokenNumber] = useState(null);
   const [placedOrderTotal, setPlacedOrderTotal] = useState(0);
   const [orderStatus, setOrderStatus] = useState('');
   const [cancelLoading, setCancelLoading] = useState(false);
@@ -458,6 +459,7 @@ useEffect(() => {
       setOrderId(data._id);
       setPlacedOrderTotal(data.totalAmount);
       setOrderStatus(data.status || 'New Order');
+      setTokenNumber(data.tokenNumber);
 
       setOrderMessage(
         `Order Successfully Placed! Order ID: ${data._id}`
@@ -765,6 +767,15 @@ useEffect(() => {
             {orderMessage}
           </h3>
         )}
+        {orderPlaced && tokenNumber && (
+  <div className="token-display">
+    <h2>Your Order Token</h2>
+    <div className="token-number">
+      {String(tokenNumber).padStart(3, '0')}
+    </div>
+    <p>Please show this token when collecting your order.</p>
+  </div>
+)}
 
         {/* Order Status */}
         {orderId && (

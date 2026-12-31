@@ -65,6 +65,11 @@ const orderSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  tokenNumber: {
+  type: Number,
+  unique: true,
+  required: true
+},
   items: {
     type: Array,
     required: true
@@ -204,6 +209,18 @@ const menuItemSchema = new mongoose.Schema({
 
 // Models
 const Order = mongoose.model('Order', orderSchema);
+const counterSchema = new mongoose.Schema({
+  _id: {
+    type: String,
+    required: true
+  },
+  sequence: {
+    type: Number,
+    default: 0
+  }
+});
+
+const Counter = mongoose.model('Counter', counterSchema);
 const BillRequest = mongoose.model('BillRequest', billSchema);
 const Inventory = mongoose.model('Inventory', inventorySchema);
 const InventoryHistory = mongoose.model(
@@ -737,7 +754,15 @@ apiRouter.post('/orders', async (req, res) => {
         newStock: inventoryItem.stock
       });
     }
-
+    const counter = await Counter.findByIdAndUpdate(
+  'orderToken',
+  { $inc: { sequence: 1 } },
+  {
+    new: true,
+    upsert: true,
+    setDefaultsOnInsert: true
+  }
+);
     const order = await Order.create({
       tableNumber,
       items: sanitizedItems,

@@ -226,6 +226,9 @@ function Kitchen() {
             }}
           >
             <h2>Table Number: {order.tableNumber}</h2>
+            <h2 style={{ color: '#c99b52' }}>
+  Token Number: {String(order.tokenNumber ?? 'N/A').padStart(3, '0')}
+</h2>
 
             <p>Order ID: {order._id}</p>
 
