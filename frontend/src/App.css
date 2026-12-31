@@ -1920,3 +1920,61 @@ body {
   color: #493126;
   font-size: 14px;
 }
+/* Customer Order Tracking Timeline */
+
+.tracking-timeline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  margin: 30px 0;
+  padding: 20px 10px;
+}
+
+.tracking-step {
+  flex: 1;
+  text-align: center;
+  position: relative;
+}
+
+.tracking-step-number {
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #e5e0da;
+  color: #493126;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.tracking-step.completed .tracking-step-number {
+  background: #c99b52;
+  color: white;
+}
+
+.tracking-step-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #493126;
+}
+
+@media (max-width: 600px) {
+  .tracking-timeline {
+    gap: 5px;
+    padding: 15px 0;
+  }
+
+  .tracking-step-number {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  .tracking-step-label {
+    font-size: 11px;
+  }
+}

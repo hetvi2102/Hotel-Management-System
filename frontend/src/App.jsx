@@ -784,9 +784,34 @@ useEffect(() => {
 
             <p>Order ID: {orderId}</p>
 
-            <h3>
-              Status: {orderStatus || 'Checking...'}
-            </h3>
+            {orderStatus !== 'Cancelled' && (
+  <div className="tracking-timeline">
+    {[
+      { label: 'Order Received', status: 'New Order' },
+      { label: 'Preparing', status: 'Preparing' },
+      { label: 'Ready for Pickup', status: 'Ready' }
+    ].map((step, index) => {
+      const statusOrder = ['New Order', 'Preparing', 'Ready'];
+      const currentIndex = statusOrder.indexOf(orderStatus);
+      const completed = currentIndex >= index;
+
+      return (
+        <div
+          className={`tracking-step ${completed ? 'completed' : ''}`}
+          key={step.status}
+        >
+          <div className="tracking-step-number">
+            {completed ? '✓' : index + 1}
+          </div>
+
+          <div className="tracking-step-label">
+            {step.label}
+          </div>
+        </div>
+      );
+    })}
+  </div>
+)}
             {orderStatus === 'New Order' && (
   <button
     className="confirm-button"
