@@ -764,11 +764,12 @@ apiRouter.post('/orders', async (req, res) => {
   }
 );
     const order = await Order.create({
-      tableNumber,
-      items: sanitizedItems,
-      totalAmount: Math.round(computedTotal * 100) / 100,
-      status: 'New Order'
-    });
+  tokenNumber: counter.sequence,
+  tableNumber,
+  items: sanitizedItems,
+  totalAmount: Math.round(computedTotal * 100) / 100,
+  status: 'New Order'
+});
 
     // Save Stock Deduction History
     try {
