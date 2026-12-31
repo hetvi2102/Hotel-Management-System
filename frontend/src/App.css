@@ -2005,3 +2005,371 @@ body {
     font-size: 13px;
   }
 }
+/* Kitchen Dashboard */
+
+.kitchen-dashboard {
+  padding: 25px;
+  background: #f8f5f0;
+  min-height: 100vh;
+}
+
+.kitchen-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 30px;
+  margin-bottom: 30px;
+  background: #493126;
+  color: white;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.12);
+}
+
+.kitchen-header h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+}
+
+.kitchen-header p {
+  margin: 0;
+  color: #e8d8c4;
+  font-size: 14px;
+}
+
+.kitchen-live-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 11px 18px;
+  border-radius: 25px;
+  font-weight: 600;
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  background: #4ade80;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #4ade80;
+}
+
+.kitchen-order-card {
+  background: white;
+  padding: 24px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  border: 1px solid #eadfce;
+  box-shadow: 0 5px 18px rgba(73, 49, 38, 0.08);
+  transition: 0.3s ease;
+}
+
+.kitchen-order-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 25px rgba(73, 49, 38, 0.13);
+}
+/* Kitchen Order Information */
+
+.kitchen-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.kitchen-label {
+  color: #8b7768;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.kitchen-order-top h2 {
+  color: #493126;
+  font-size: 24px;
+  margin: 5px 0;
+}
+
+.kitchen-token-box {
+  background: #fff6e8;
+  border: 1px solid #c99b52;
+  border-radius: 12px;
+  padding: 12px 22px;
+  text-align: center;
+}
+
+.kitchen-token-box p {
+  margin: 0;
+  color: #8b6b3e;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.kitchen-token-box h2 {
+  color: #493126;
+  font-size: 28px;
+  margin: 5px 0 0;
+  letter-spacing: 2px;
+}
+
+.kitchen-order-id {
+  color: #88796d;
+  font-size: 12px;
+  word-break: break-all;
+  margin-bottom: 15px;
+}
+
+.kitchen-status-badge {
+  display: inline-block;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 15px;
+}
+
+.kitchen-status-badge.new-order {
+  background: #fff0d6;
+  color: #a66b12;
+}
+
+.kitchen-status-badge.preparing {
+  background: #e6efff;
+  color: #2859a5;
+}
+
+.kitchen-status-badge.ready {
+  background: #e2f7e9;
+  color: #218044;
+}
+
+.kitchen-status-badge.cancelled {
+  background: #ffe5e5;
+  color: #c62828;
+}
+/* Kitchen Order Items */
+
+.kitchen-items-section {
+  margin: 20px 0;
+  padding: 18px;
+  background: #faf8f4;
+  border-radius: 12px;
+}
+
+.kitchen-items-section h3 {
+  color: #493126;
+  font-size: 17px;
+  margin: 0 0 15px;
+}
+
+.kitchen-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 5px;
+  border-bottom: 1px solid #eee5d9;
+  color: #493126;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.kitchen-item-row:last-child {
+  border-bottom: none;
+}
+
+.kitchen-item-quantity {
+  background: #493126;
+  color: white;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Kitchen Action Buttons */
+
+.kitchen-action-btn {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 8px 10px 0 0;
+  transition: 0.3s ease;
+}
+
+.accept-btn {
+  background: #c99b52;
+  color: #ffffff;
+}
+
+.accept-btn:hover {
+  background: #a97932;
+  transform: translateY(-2px);
+}
+
+.ready-btn {
+  background: #25834a;
+  color: white;
+}
+
+.ready-btn:hover {
+  background: #176437;
+  transform: translateY(-2px);
+}
+
+.cancel-btn {
+  background: #dc3545;
+  color: white;
+}
+
+.cancel-btn:hover {
+  background: #b82332;
+  transform: translateY(-2px);
+}
+
+/* Order Total */
+
+.kitchen-order-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  margin: 18px 0;
+  background: #fff6e8;
+  border-radius: 10px;
+  color: #493126;
+}
+
+.kitchen-order-total strong {
+  font-size: 22px;
+  color: #a97932;
+}
+
+.kitchen-ready-message {
+  color: #218044;
+  font-size: 16px;
+}
+
+.kitchen-cancelled-message {
+  color: #c62828;
+  font-size: 16px;
+}
+
+/* Kitchen Bill Cards */
+
+.kitchen-bill-card {
+  background: #ffffff;
+  padding: 22px;
+  margin-bottom: 20px;
+  border: 1px solid #d9e8d9;
+  border-left: 5px solid #4caf50;
+  border-radius: 14px;
+  box-shadow: 0 5px 18px rgba(73, 49, 38, 0.08);
+}
+
+.kitchen-bill-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kitchen-bill-header h2 {
+  color: #493126;
+}
+
+.kitchen-bill-status {
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: #fff0d6;
+  color: #a66b12;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.kitchen-bill-status.paid {
+  background: #e2f7e9;
+  color: #218044;
+}
+
+.kitchen-section-title {
+  color: #493126;
+  font-size: 23px;
+  margin: 28px 0 20px;
+}
+
+.kitchen-empty-message {
+  background: white;
+  padding: 22px;
+  border-radius: 12px;
+  color: #88796d;
+  text-align: center;
+}
+
+.kitchen-divider {
+  border: none;
+  border-top: 1px solid #e5d9c9;
+  margin: 35px 0;
+}
+/* Kitchen Dashboard Mobile Responsive */
+
+@media (max-width: 600px) {
+  .kitchen-dashboard {
+    padding: 12px;
+  }
+
+  .kitchen-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .kitchen-header h1 {
+    font-size: 23px;
+  }
+
+  .kitchen-live-status {
+    font-size: 13px;
+    padding: 9px 14px;
+  }
+
+  .kitchen-order-card,
+  .kitchen-bill-card {
+    padding: 16px;
+  }
+
+  .kitchen-order-top h2 {
+    font-size: 19px;
+  }
+
+  .kitchen-token-box {
+    padding: 10px 14px;
+  }
+
+  .kitchen-token-box h2 {
+    font-size: 23px;
+  }
+
+  .kitchen-section-title {
+    font-size: 20px;
+  }
+
+  .kitchen-item-row {
+    font-size: 13px;
+  }
+
+  .kitchen-order-total strong {
+    font-size: 19px;
+  }
+
+  .kitchen-action-btn {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+}

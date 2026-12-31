@@ -193,10 +193,22 @@ function Kitchen() {
   }, []);
 
   return (
-    <div style={{ padding: '25px' }}>
+    <div className="kitchen-dashboard">
 
-      <h1>Kitchen Display System</h1>
+      {/* Kitchen Header */}
+      <div className="kitchen-header">
+        <div>
+          <h1>Kitchen Dashboard</h1>
+          <p>Manage customer orders and kitchen activities</p>
+        </div>
 
+        <div className="kitchen-live-status">
+          <span className="live-dot"></span>
+          Live Kitchen
+        </div>
+      </div>
+
+      {/* Sync Status */}
       {lastUpdated && (
         <p className="sync-status">
           Auto-refreshing every 3s (Last synced: {lastUpdated})
@@ -210,40 +222,76 @@ function Kitchen() {
       )}
 
       {/* Customer Orders */}
-      <h2>New Customer Orders</h2>
+      <h2 className="kitchen-section-title">
+        New Customer Orders
+      </h2>
 
       {orders.length === 0 ? (
-        <p>No orders received yet.</p>
+        <p className="kitchen-empty-message">
+          No orders received yet.
+        </p>
       ) : (
         orders.map((order) => (
           <div
             key={order._id}
-            style={{
-              border: '2px solid #ccc',
-              padding: '15px',
-              marginBottom: '15px',
-              borderRadius: '10px'
-            }}
+            className={`kitchen-order-card ${(order.status || '')
+              .toLowerCase()
+              .replace(/\s+/g, '-')}`}
           >
-            <h2>Table Number: {order.tableNumber}</h2>
-            <h2 style={{ color: '#c99b52' }}>
-  Token Number: {String(order.tokenNumber ?? 'N/A').padStart(3, '0')}
-</h2>
 
-            <p>Order ID: {order._id}</p>
+            {/* Table and Token Information */}
+            <div className="kitchen-order-top">
+              <div>
+                <p className="kitchen-label">TABLE NUMBER</p>
+                <h2>Table {order.tableNumber}</h2>
+              </div>
 
-            {(order.items || []).map((item, index) => (
-              <p key={index}>
-                {item.name} × {item.quantity}
-              </p>
-            ))}
+              <div className="kitchen-token-box">
+                <p>TOKEN NUMBER</p>
+                <h2>
+                  {String(order.tokenNumber ?? 'N/A').padStart(3, '0')}
+                </h2>
+              </div>
+            </div>
 
-            <h3>Total: ₹{order.totalAmount}</h3>
+            <p className="kitchen-order-id">
+              Order ID: {order._id}
+            </p>
 
-            <h3>Status: {order.status}</h3>
+            {/* Order Status */}
+            <div
+              className={`kitchen-status-badge ${(order.status || '')
+                .toLowerCase()
+                .replace(/\s+/g, '-')}`}
+            >
+              {order.status}
+            </div>
 
+            {/* Order Items */}
+            <div className="kitchen-items-section">
+              <h3>Order Items</h3>
+
+              {(order.items || []).map((item, index) => (
+                <div className="kitchen-item-row" key={index}>
+                  <span>{item.name}</span>
+
+                  <span className="kitchen-item-quantity">
+                    × {item.quantity}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* Total Amount */}
+            <div className="kitchen-order-total">
+              <span>Total Amount</span>
+              <strong>₹{order.totalAmount}</strong>
+            </div>
+
+            {/* Accept Order */}
             {order.status === 'New Order' && (
               <button
+                className="kitchen-action-btn accept-btn"
                 onClick={() =>
                   updateStatus(order._id, 'Preparing')
                 }
@@ -252,8 +300,10 @@ function Kitchen() {
               </button>
             )}
 
+            {/* Mark Order Ready */}
             {order.status === 'Preparing' && (
               <button
+                className="kitchen-action-btn ready-btn"
                 onClick={() =>
                   updateStatus(order._id, 'Ready')
                 }
@@ -262,30 +312,26 @@ function Kitchen() {
               </button>
             )}
 
+            {/* Ready Message */}
             {order.status === 'Ready' && (
-              <h3>Order is Ready!</h3>
+              <h3 className="kitchen-ready-message">
+                Order is Ready!
+              </h3>
             )}
 
-            {/* Single Cancel Order Button */}
+            {/* Cancel Order */}
             {order.status !== 'Cancelled' && (
               <button
+                className="kitchen-action-btn cancel-btn"
                 onClick={() => cancelOrder(order._id)}
-                style={{
-                  backgroundColor: '#dc3545',
-                  color: 'white',
-                  padding: '10px 18px',
-                  border: 'none',
-                  borderRadius: '5px',
-                  cursor: 'pointer',
-                  marginTop: '10px'
-                }}
               >
                 Cancel Order
               </button>
             )}
 
+            {/* Cancelled Message */}
             {order.status === 'Cancelled' && (
-              <h3 style={{ color: 'red' }}>
+              <h3 className="kitchen-cancelled-message">
                 Order Cancelled
               </h3>
             )}
@@ -294,34 +340,49 @@ function Kitchen() {
         ))
       )}
 
-      <hr />
+      <hr className="kitchen-divider" />
 
       {/* Customer Bill Requests */}
-      <h1>Customer Bill Requests</h1>
+      <h2 className="kitchen-section-title">
+        Customer Bill Requests
+      </h2>
 
       {billRequests.length === 0 ? (
-        <p>No Bill Requests yet.</p>
+        <p className="kitchen-empty-message">
+          No Bill Requests yet.
+        </p>
       ) : (
         billRequests.map((request) => (
           <div
             key={request._id}
-            style={{
-              border: '2px solid #4caf50',
-              padding: '15px',
-              marginBottom: '15px',
-              borderRadius: '10px'
-            }}
+            className="kitchen-bill-card"
           >
-            <h2>Table Number: {request.tableNumber}</h2>
 
-            <p>Order ID: {request.orderId}</p>
+            <div className="kitchen-bill-header">
+              <h2>Table {request.tableNumber}</h2>
 
-            <h3>Total Amount: ₹{request.totalAmount}</h3>
+              <span
+                className={`kitchen-bill-status ${(request.status || '')
+                  .toLowerCase()
+                  .replace(/\s+/g, '-')}`}
+              >
+                {request.status}
+              </span>
+            </div>
 
-            <h3>Bill Status: {request.status}</h3>
+            <p className="kitchen-order-id">
+              Order ID: {request.orderId}
+            </p>
 
+            <div className="kitchen-order-total">
+              <span>Total Amount</span>
+              <strong>₹{request.totalAmount}</strong>
+            </div>
+
+            {/* Generate Bill */}
             {request.status === 'Pending' && (
               <button
+                className="kitchen-action-btn accept-btn"
                 onClick={() =>
                   updateBillStatus(
                     request.orderId,
@@ -333,8 +394,10 @@ function Kitchen() {
               </button>
             )}
 
+            {/* Mark Payment as Paid */}
             {request.status === 'Bill Generated' && (
               <button
+                className="kitchen-action-btn ready-btn"
                 onClick={() =>
                   updateBillStatus(
                     request.orderId,
@@ -346,8 +409,11 @@ function Kitchen() {
               </button>
             )}
 
+            {/* Payment Completed */}
             {request.status === 'Paid' && (
-              <h3>Payment Completed!</h3>
+              <h3 className="kitchen-ready-message">
+                Payment Completed!
+              </h3>
             )}
 
           </div>
