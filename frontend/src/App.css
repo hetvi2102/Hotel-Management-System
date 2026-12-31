@@ -1887,39 +1887,45 @@ body {
   box-shadow: 0 0 0 3px rgba(201, 155, 82, 0.15);
 }
 .token-display {
-  max-width: 350px;
-  margin: 25px auto;
-  padding: 25px;
+  max-width: 380px;
+  margin: 30px auto;
+  padding: 30px 20px;
   text-align: center;
-  background: #fffaf2;
+  background: linear-gradient(135deg, #fffaf2, #f8ead2);
   border: 2px dashed #c99b52;
-  border-radius: 15px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(73, 49, 38, 0.12);
 }
 
 .token-display h2 {
   color: #493126;
-  font-size: 22px;
-  margin-bottom: 15px;
+  font-size: 23px;
+  margin-bottom: 18px;
+}
+.token-display p {
+  color: #493126;
+  font-size: 14px;
+  margin-top: 18px;
+  line-height: 1.5;
 }
 
 .token-number {
-  display: inline-block;
-  min-width: 120px;
-  padding: 15px 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 110px;
+  min-height: 75px;
+  padding: 10px 25px;
   background: #493126;
   color: #ffffff;
+  border: 3px solid #c99b52;
+  border-radius: 15px;
   font-size: 42px;
-  font-weight: bold;
-  border-radius: 12px;
+  font-weight: 800;
   letter-spacing: 4px;
+  box-shadow: 0 5px 15px rgba(73, 49, 38, 0.2);
 }
 
-.token-display p {
-  margin-top: 15px;
-  color: #493126;
-  font-size: 14px;
-}
 /* Customer Order Tracking Timeline */
 
 .tracking-timeline {
@@ -1976,5 +1982,26 @@ body {
 
   .tracking-step-label {
     font-size: 11px;
+  }
+}
+@media (max-width: 600px) {
+  .token-display {
+    width: 90%;
+    padding: 22px 15px;
+    margin: 20px auto;
+  }
+
+  .token-display h2 {
+    font-size: 20px;
+  }
+
+  .token-number {
+    min-width: 95px;
+    min-height: 65px;
+    font-size: 35px;
+  }
+
+  .token-display p {
+    font-size: 13px;
   }
 }
