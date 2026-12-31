@@ -1253,13 +1253,13 @@ const totalCancelledOrders = cancelledOrders.length;
       )}
 
       {/* Payment Details */}
-      <h2 style={{ marginTop: '35px' }}>Payment Details</h2>
+      <h2 className="admin-section-title">Payment Details</h2>
 
       {billRequests.length === 0 ? (
         <p>No payment requests available.</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={tableStyle}>
+        <div className="admin-table-wrapper">
+          <table className="admin-payment-table">
             <thead>
               <tr>
                 <th>Table</th>
@@ -1321,9 +1321,9 @@ const totalCancelledOrders = cancelledOrders.length;
       )}
       {/* Menu Management */}
 <div className="admin-section">
-  <h2>Menu Management</h2>
+  <h2 className="admin-section-title">Menu Management</h2>
 
-  <form onSubmit={handleMenuSubmit}>
+  <form className="admin-menu-form" onSubmit={handleMenuSubmit}>
     <input
       type="text"
       placeholder="Food Name"
@@ -1396,12 +1396,12 @@ const totalCancelledOrders = cancelledOrders.length;
   {menuLoading && <p>Loading menu items...</p>}
   {menuError && <p>{menuError}</p>}
 
-  <h3>Food Items</h3>
+  <h3 className="admin-menu-subtitle">Food Items</h3>
 
   {menuItems.length === 0 && !menuLoading ? (
     <p>No menu items found.</p>
   ) : (
-    <table>
+    <table className="admin-menu-table">
       <thead>
         <tr>
           <th>Food Name</th>
