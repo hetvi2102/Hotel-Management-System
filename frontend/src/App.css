@@ -1857,3 +1857,32 @@ body {
 .admin-menu-table {
   min-width: 950px;
 }
+.table-count-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+
+.table-count-control label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #493126;
+}
+
+.table-count-control input {
+  width: 100px;
+  padding: 10px 12px;
+  border: 1px solid #d6ad60;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #302019;
+  background: #fff;
+  outline: none;
+}
+
+.table-count-control input:focus {
+  border-color: #c99b52;
+  box-shadow: 0 0 0 3px rgba(201, 155, 82, 0.15);
+}

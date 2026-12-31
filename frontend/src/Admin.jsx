@@ -11,6 +11,7 @@ function getLocalDateString(date = new Date()) {
 }
 
 function Admin({ onLogout }) {
+  const [tableCount, setTableCount] = useState(3);
   const [orders, setOrders] = useState([]);
   const [billRequests, setBillRequests] = useState([]);
   const [error, setError] = useState('');
@@ -715,9 +716,26 @@ const totalCancelledOrders = cancelledOrders.length;
       <h1>Admin Dashboard</h1>
       <div className="qr-section">
   <h2>Table QR Codes</h2>
+  <div className="table-count-control">
+  <label htmlFor="tableCount">Total Tables:</label>
+
+  <input
+    id="tableCount"
+    type="number"
+    min="1"
+    max="100"
+    value={tableCount}
+    onChange={(e) => {
+      const value = Number(e.target.value);
+      if (value >= 1 && value <= 100) {
+        setTableCount(value);
+      }
+    }}
+  />
+</div>
 
   <div className="qr-list">
-    {[1, 2, 3].map((number) => {
+    {Array.from({ length: tableCount }, (_, index) => index + 1).map((number) => {
       const qrUrl = `${window.location.origin}/?table=${number}`;
 
       return (
