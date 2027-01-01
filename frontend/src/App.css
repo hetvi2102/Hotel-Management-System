@@ -3003,3 +3003,21 @@ body {
     justify-self: center;
   }
 }
+/* ===== EQUAL HEIGHT FOOD CARDS ===== */
+
+.menu-card {
+  height: 100%;
+  min-height: 100%;
+}
+
+.menu-card-order-area {
+  margin-top: auto;
+}
+
+.menu-card-action {
+  margin-top: auto;
+}
+
+.menu-card .menu-food-image {
+  flex-shrink: 0;
+}
