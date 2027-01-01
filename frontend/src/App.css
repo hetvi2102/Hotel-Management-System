@@ -3021,3 +3021,21 @@ body {
 .menu-card .menu-food-image {
   flex-shrink: 0;
 }
+/* ===== PREMIUM FOOD CARD HOVER ===== */
+
+.menu-card {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.menu-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 28px rgba(73, 49, 38, 0.15);
+}
+
+.menu-card .menu-food-image {
+  transition: transform 0.3s ease;
+}
+
+.menu-card:hover .menu-food-image {
+  transform: scale(1.02);
+}
